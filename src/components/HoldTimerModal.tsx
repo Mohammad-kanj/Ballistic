@@ -89,7 +89,7 @@ export function HoldTimerModal({
       aria-modal="true"
       aria-label={`${exerciseName} hold timer`}
     >
-      <div className="w-full max-w-[430px] bg-[var(--surface)] rounded-t-3xl border-t border-x border-[var(--border-strong)] p-5 pb-7 shadow-2xl">
+      <div className="w-full max-w-[430px] bg-[var(--surface-solid)] rounded-t-3xl border-t border-x border-[var(--border-strong)] p-5 pb-7 shadow-2xl">
         <div className="w-10 h-1 bg-[var(--border-strong)] rounded-full mx-auto mb-4" />
 
         <div className="flex items-start justify-between gap-3">

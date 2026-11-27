@@ -1,63 +1,24 @@
-import { Palette, Volume2, VolumeX } from 'lucide-react';
-import { ThemeId } from '../types/fitness';
+import { BallisticLogo } from './BallisticLogo';
 
 interface HeaderProps {
-  theme: ThemeId;
-  soundEnabled: boolean;
-  onCycleTheme: () => void;
-  onToggleSound: () => void;
   onGoHome: () => void;
 }
 
-const THEME_LABELS: Record<ThemeId, string> = {
-  forest: 'Forest',
-  burgundy: 'Burgundy',
-  violet: 'Violet',
-  bw: 'B&W',
-};
-
-export function Header({
-  theme,
-  soundEnabled,
-  onCycleTheme,
-  onToggleSound,
-  onGoHome,
-}: HeaderProps) {
+export function Header({ onGoHome }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 h-14 bg-[var(--bg)]/95 backdrop-blur-md border-b border-[var(--border)]">
-      <div className="h-full px-4 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 h-14 bg-[var(--bg)]/90 backdrop-blur-md border-b border-[var(--border)]">
+      <div className="h-full px-4 flex items-center justify-center">
         <button
           type="button"
           onClick={onGoHome}
-          className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded"
+          aria-label="Ballistic home"
+          className="inline-flex items-center gap-2.5 px-2 py-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-95 transition-transform"
         >
-          Ballistic
+          <BallisticLogo size={30} />
+          <span className="font-display text-lg font-bold tracking-wider uppercase text-[var(--text-primary)]">
+            Ballistic
+          </span>
         </button>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onCycleTheme}
-            aria-label={`Switch theme, current ${THEME_LABELS[theme]}`}
-            className="btn-outline-neutral min-h-[38px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
-          >
-            <Palette className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span>{THEME_LABELS[theme]}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleSound}
-            aria-label={soundEnabled ? 'Mute timer chimes' : 'Enable timer chimes'}
-            className="btn-outline-neutral min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl"
-          >
-            {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-[var(--accent)]" />
-            ) : (
-              <VolumeX className="w-4 h-4 text-[var(--text-muted)]" />
-            )}
-          </button>
-        </div>
       </div>
     </header>
   );

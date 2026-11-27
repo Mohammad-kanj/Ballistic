@@ -45,6 +45,7 @@ export const EXERCISES: Exercise[] = [
     substitutes: ['normal-pushups', 'archer-pushups', 'decline-pushups', 'diamond-pushups'],
     regressionId: 'normal-pushups',
     progressionId: 'archer-pushups',
+    supportsBand: true,
   },
   {
     id: 'diamond-pushups',
@@ -108,7 +109,7 @@ export const EXERCISES: Exercise[] = [
       'Pause 1 second at the bottom stretch before pressing smoothly up.',
     ],
     safetyNote: 'Brace the chair against a wall so it cannot slide backward.',
-    substitutes: ['normal-pushups', 'wide-pushups', 'chair-dips', 'knee-pushups'],
+    substitutes: ['normal-pushups', 'wide-pushups', 'banded-pushups', 'knee-pushups'],
     progressionId: 'normal-pushups',
   },
   {
@@ -173,6 +174,7 @@ export const EXERCISES: Exercise[] = [
     ],
     safetyNote: 'Zero shoulder stress—the cleanest home tricep isolation move with a bar and band.',
     substitutes: ['chair-dips', 'bw-tricep-extensions', 'diamond-pushups', 'close-grip-pushups'],
+    supportsBand: true,
   },
   {
     id: 'banded-lateral-raises',
@@ -192,7 +194,8 @@ export const EXERCISES: Exercise[] = [
       'Lower slowly over 2 seconds without shrugging your traps.',
     ],
     safetyNote: 'Targets the side delts that pure bodyweight push-ups rarely isolate.',
-    substitutes: ['pike-pushups', 'banded-overhead-press', 'banded-face-pulls'],
+    substitutes: ['pike-pushups', 'banded-overhead-press', 'wall-handstand-hold'],
+    supportsBand: true,
   },
   {
     id: 'banded-overhead-press',
@@ -213,6 +216,7 @@ export const EXERCISES: Exercise[] = [
     ],
     safetyNote: 'Great joint-friendly substitute for Pike Push-ups when wrists need relief.',
     substitutes: ['pike-pushups', 'banded-lateral-raises', 'wall-handstand-hold'],
+    supportsBand: true,
   },
   {
     id: 'wide-pushups',
@@ -502,6 +506,7 @@ export const EXERCISES: Exercise[] = [
     safetyNote: 'Best progressive overload tool—step down to thinner bands as reps climb past 3×10.',
     substitutes: ['negative-pullups', 'normal-pullups', 'australian-towel-rows', 'isometric-pullup-hold'],
     progressionId: 'normal-pullups',
+    supportsBand: true,
   },
   {
     id: 'wide-pullups',
@@ -629,6 +634,7 @@ export const EXERCISES: Exercise[] = [
     ],
     safetyNote: 'Top shoulder-health exercise to balance heavy push-ups and pull-ups.',
     substitutes: ['banded-pull-aparts', 'towel-face-pulls', 'prone-ytw-raises', 'scapular-pullups'],
+    supportsBand: true,
   },
   {
     id: 'banded-pull-aparts',
@@ -649,6 +655,7 @@ export const EXERCISES: Exercise[] = [
     ],
     safetyNote: 'Can be done anywhere to fix rounded shoulders and wake up rear delts.',
     substitutes: ['banded-face-pulls', 'prone-ytw-raises', 'towel-face-pulls'],
+    supportsBand: true,
   },
   {
     id: 'banded-bicep-curls',
@@ -669,6 +676,7 @@ export const EXERCISES: Exercise[] = [
     ],
     safetyNote: 'Widen your stance on the band to instantly increase tension for progressive overload.',
     substitutes: ['chin-ups', 'isometric-chin-hold', 'commando-pullups'],
+    supportsBand: true,
   },
   {
     id: 'scapular-pullups',
@@ -952,6 +960,7 @@ export const EXERCISES: Exercise[] = [
     substitutes: ['bodyweight-squats', 'bulgarian-split-squats', 'tempo-squats'],
     regressionId: 'bodyweight-squats',
     progressionId: 'bulgarian-split-squats',
+    supportsBand: true,
   },
   {
     id: 'single-leg-calf-raise',
@@ -1075,6 +1084,7 @@ export const EXERCISES: Exercise[] = [
     ],
     safetyNote: 'Direct hamstring isolation at home without sliding floors.',
     substitutes: ['sliding-hamstring-curls', 'banded-good-mornings', 'single-leg-rdl'],
+    supportsBand: true,
   },
   {
     id: 'banded-good-mornings',
@@ -1095,6 +1105,7 @@ export const EXERCISES: Exercise[] = [
     ],
     safetyNote: 'Keep your spine completely flat—hinge at the hips instead of rounding your back.',
     substitutes: ['single-leg-rdl', 'single-leg-glute-bridge', 'banded-hamstring-curls'],
+    supportsBand: true,
   },
   {
     id: 'bulgarian-split-squats',
@@ -1341,12 +1352,12 @@ export const EXERCISES: Exercise[] = [
     difficulty: 'Beginner',
     trackingType: 'reps',
     defaultSets: 3,
-    defaultTarget: 40,
+    defaultTarget: 30,
     defaultRestSeconds: 60,
     formCues: [
       'Rotate your ribcage—not just elbows—toward the opposite knee with steady tempo.',
       'Extend the straight leg fully while pressing lower back flat.',
-      'Count 40 total alternating reps.',
+      'Count 30 controlled alternating reps.',
     ],
     safetyNote: 'Slow controlled rotations hit obliques far better than rushed flapping.',
     substitutes: ['side-plank-dips', 'dead-bugs', 'hanging-knee-raises'],
@@ -1543,8 +1554,6 @@ export const EXERCISE_MAP: Record<string, Exercise> = Object.fromEntries(
   EXERCISES.map((ex) => [ex.id, ex])
 );
 
-export function getExerciseById(id: string, customExercises: Exercise[] = []): Exercise {
-  if (EXERCISE_MAP[id]) return EXERCISE_MAP[id];
-  const foundCustom = customExercises.find((e) => e.id === id);
-  return foundCustom ?? EXERCISES[0];
+export function getExerciseById(id: string): Exercise {
+  return EXERCISE_MAP[id] ?? EXERCISES[0];
 }

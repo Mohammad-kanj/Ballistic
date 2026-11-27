@@ -54,3 +54,18 @@ export function kgToLbs(kg: number): number {
 export function lbsToKg(lbs: number): number {
   return Math.round((lbs / 2.20462) * 10) / 10;
 }
+
+export function calculateBMI(weightKg: number, heightCm: number): number {
+  if (!weightKg || !heightCm || heightCm < 50) return 0;
+  const heightM = heightCm / 100;
+  const raw = weightKg / (heightM * heightM);
+  return Math.round(raw * 10) / 10;
+}
+
+export function getBMICategory(bmi: number): string {
+  if (bmi <= 0) return '—';
+  if (bmi < 18.5) return 'Underweight';
+  if (bmi < 25) return 'Healthy';
+  if (bmi < 30) return 'Overweight';
+  return 'Obese';
+}

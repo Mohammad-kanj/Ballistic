@@ -19,8 +19,8 @@ export default defineConfig(() => {
           short_name: 'Ballistic',
           description:
             'Mobile home calisthenics tracker for Push/Pull/Legs/Upper splits with a pull-up bar and resistance bands.',
-          theme_color: '#0B120E',
-          background_color: '#0B120E',
+          theme_color: '#050505',
+          background_color: '#050505',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',
@@ -47,6 +47,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           runtimeCaching: [
             {

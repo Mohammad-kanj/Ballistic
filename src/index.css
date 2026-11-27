@@ -6,89 +6,110 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* ==================== 4 CUSTOM THEMES ==================== */
+/* ==================== 4 SLEEK BALLISTIC THEMES ==================== */
 
+/* 1. Lime & Black (Default) */
 :root,
-[data-theme="forest"] {
-  --bg: #0a110d;
-  --surface: #111c16;
-  --surface-elevated: #17261e;
-  --border: #253b2e;
-  --border-strong: #375745;
-  --text-primary: #f1f7f3;
-  --text-secondary: #a5bbae;
-  --text-muted: #708a7b;
-  --accent: #34d399;
-  --accent-strong: #10b981;
-  --accent-soft: rgba(52, 211, 153, 0.12);
-  --accent-secondary: rgba(52, 211, 153, 0.36);
-  --on-accent: #042217;
+[data-theme="lime"] {
+  --bg: #050505;
+  --surface: rgba(13, 15, 13, 0.88);
+  --surface-solid: #0d0f0d;
+  --surface-elevated: #151915;
+  --border: #202720;
+  --border-strong: #323f30;
+  --text-primary: #f4f7f2;
+  --text-secondary: #a8b5a4;
+  --text-muted: #6c7a69;
+  --accent: #a3e635;
+  --accent-strong: #84cc16;
+  --accent-soft: rgba(163, 230, 53, 0.12);
+  --accent-secondary: rgba(163, 230, 53, 0.36);
+  --beam-color: rgba(163, 230, 53, 0.55);
+  --beam-alt: rgba(190, 242, 100, 0.35);
+  --on-accent: #070d02;
   --danger: #fb7185;
   --danger-soft: rgba(251, 113, 133, 0.12);
-  --muscle-base: #1e3127;
-  --muscle-stroke: #385947;
+  --muscle-base: #171c17;
+  --muscle-shade: #101410;
+  --muscle-stroke: #324031;
 }
 
-[data-theme="burgundy"] {
-  --bg: #13090d;
-  --surface: #1d0f14;
-  --surface-elevated: #28151c;
-  --border: #442330;
-  --border-strong: #633345;
-  --text-primary: #fdf2f5;
-  --text-secondary: #d4b0bc;
-  --text-muted: #997180;
-  --accent: #fb7185;
-  --accent-strong: #e11d48;
-  --accent-soft: rgba(251, 113, 133, 0.13);
-  --accent-secondary: rgba(251, 113, 133, 0.38);
-  --on-accent: #27060f;
-  --danger: #fda4af;
-  --danger-soft: rgba(253, 164, 175, 0.14);
-  --muscle-base: #301821;
-  --muscle-stroke: #5b2e3e;
-}
-
-[data-theme="violet"] {
-  --bg: #0d0a16;
-  --surface: #151024;
-  --surface-elevated: #1e1733;
-  --border: #332752;
-  --border-strong: #4d3b7a;
-  --text-primary: #f5f3ff;
-  --text-secondary: #beb5db;
-  --text-muted: #8478a8;
-  --accent: #a78bfa;
-  --accent-strong: #7c3aed;
-  --accent-soft: rgba(167, 139, 250, 0.14);
-  --accent-secondary: rgba(167, 139, 250, 0.38);
-  --on-accent: #170a33;
+/* 2. Blue & Green */
+[data-theme="bluegreen"] {
+  --bg: #04090f;
+  --surface: rgba(9, 18, 28, 0.88);
+  --surface-solid: #09121c;
+  --surface-elevated: #102030;
+  --border: #193146;
+  --border-strong: #244963;
+  --text-primary: #eef8ff;
+  --text-secondary: #9dc0d6;
+  --text-muted: #60859c;
+  --accent: #38bdf8;
+  --accent-strong: #22c55e;
+  --accent-soft: rgba(56, 189, 248, 0.12);
+  --accent-secondary: rgba(34, 197, 94, 0.42);
+  --beam-color: rgba(56, 189, 248, 0.52);
+  --beam-alt: rgba(34, 197, 94, 0.48);
+  --on-accent: #031522;
   --danger: #fb7185;
   --danger-soft: rgba(251, 113, 133, 0.12);
-  --muscle-base: #261d40;
-  --muscle-stroke: #493875;
+  --muscle-base: #112333;
+  --muscle-shade: #0b1824;
+  --muscle-stroke: #264d68;
 }
 
+/* 3. Silver & Black */
+[data-theme="silver"] {
+  --bg: #060709;
+  --surface: rgba(16, 18, 22, 0.88);
+  --surface-solid: #101216;
+  --surface-elevated: #1a1e25;
+  --border: #272c35;
+  --border-strong: #414957;
+  --text-primary: #f1f4f9;
+  --text-secondary: #b0b8c5;
+  --text-muted: #767f8f;
+  --accent: #d4dce8;
+  --accent-strong: #aeb8c7;
+  --accent-soft: rgba(212, 220, 232, 0.11);
+  --accent-secondary: rgba(180, 192, 210, 0.34);
+  --beam-color: rgba(212, 220, 232, 0.44);
+  --beam-alt: rgba(148, 163, 184, 0.32);
+  --on-accent: #080a0e;
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --muscle-base: #1b1f27;
+  --muscle-shade: #12151b;
+  --muscle-stroke: #3c4352;
+}
+
+/* 4. Black & White */
 [data-theme="bw"] {
   --bg: #000000;
-  --surface: #0b0b0b;
-  --surface-elevated: #161616;
-  --border: #2a2a2a;
-  --border-strong: #525252;
+  --surface: rgba(11, 11, 11, 0.9);
+  --surface-solid: #0b0b0b;
+  --surface-elevated: #171717;
+  --border: #262626;
+  --border-strong: #4a4a4a;
   --text-primary: #ffffff;
-  --text-secondary: #b8b8b8;
-  --text-muted: #7c7c7c;
+  --text-secondary: #b5b5b5;
+  --text-muted: #757575;
   --accent: #ffffff;
   --accent-strong: #e5e5e5;
   --accent-soft: rgba(255, 255, 255, 0.1);
-  --accent-secondary: rgba(255, 255, 255, 0.38);
+  --accent-secondary: rgba(255, 255, 255, 0.36);
+  --beam-color: rgba(255, 255, 255, 0.45);
+  --beam-alt: rgba(255, 255, 255, 0.25);
   --on-accent: #000000;
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.14);
-  --muscle-base: #1f1f1f;
-  --muscle-stroke: #484848;
+  --muscle-base: #1c1c1c;
+  --muscle-shade: #121212;
+  --muscle-stroke: #404040;
 }
 
+/* ==================== GLOBAL BASE & HIDDEN SCROLLBARS ==================== */
 @layer base {
   html,
   body {
@@ -96,6 +117,23 @@
     color: var(--text-primary);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+
+  /* Hide scrollbars cleanly inside the mobile app shell */
+  *,
+  html,
+  body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar,
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   h1,
@@ -108,6 +146,142 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ==================== DYNAMIC BLACK-BOX & LIGHT-STRING BACKGROUND ==================== */
+.ballistic-box-grid {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.7);
+}
+
+/* Horizontal strings of light gliding through the dark box seams */
+.ballistic-beam-h {
+  position: absolute;
+  left: -45%;
+  width: 42%;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--beam-color) 50%,
+    transparent 100%
+  );
+  filter: drop-shadow(0 0 6px var(--beam-color));
+  will-change: transform, opacity;
+  animation: ballistic-glide-h 9s linear infinite;
+}
+
+.ballistic-beam-h-1 {
+  top: 132px;
+  animation-duration: 8.5s;
+  animation-delay: -1.2s;
+}
+
+.ballistic-beam-h-2 {
+  top: 396px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--beam-alt) 50%,
+    transparent 100%
+  );
+  animation-duration: 12s;
+  animation-delay: -5.4s;
+}
+
+.ballistic-beam-h-3 {
+  top: 660px;
+  animation-duration: 10.5s;
+  animation-delay: -3.1s;
+}
+
+/* Vertical strings of light gliding through the dark box seams */
+.ballistic-beam-v {
+  position: absolute;
+  top: -38%;
+  height: 34%;
+  width: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--beam-color) 50%,
+    transparent 100%
+  );
+  filter: drop-shadow(0 0 6px var(--beam-color));
+  will-change: transform, opacity;
+  animation: ballistic-glide-v 11s linear infinite;
+}
+
+.ballistic-beam-v-1 {
+  left: 88px;
+  animation-duration: 9.5s;
+  animation-delay: -2.4s;
+}
+
+.ballistic-beam-v-2 {
+  left: 50%;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--beam-alt) 50%,
+    transparent 100%
+  );
+  animation-duration: 13.5s;
+  animation-delay: -7.1s;
+}
+
+.ballistic-beam-v-3 {
+  right: 88px;
+  animation-duration: 11.2s;
+  animation-delay: -4.2s;
+}
+
+@keyframes ballistic-glide-h {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(340%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes ballistic-glide-v {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(0, 410%, 0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ballistic-beam-h,
+  .ballistic-beam-v {
+    animation: none;
+    opacity: 0.3;
   }
 }
 
@@ -141,7 +315,7 @@
 
 .btn-outline-neutral {
   border: 1.5px solid var(--border-strong);
-  background-color: transparent;
+  background-color: rgba(0, 0, 0, 0.35);
   color: var(--text-primary);
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
 }

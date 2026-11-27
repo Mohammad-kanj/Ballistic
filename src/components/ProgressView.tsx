@@ -12,7 +12,6 @@ import { getExerciseById } from '../data/exercises';
 import { SPLIT_ORDER } from '../data/workouts';
 import {
   CompletedWorkout,
-  Exercise,
   MuscleGroup,
   SplitId,
   WorkoutTemplate,
@@ -26,7 +25,6 @@ import {
 interface ProgressViewProps {
   history: CompletedWorkout[];
   templates: Record<SplitId, WorkoutTemplate>;
-  customExercises: Exercise[];
   stretchCompletedDates: string[];
   onStartSplit: (splitId: SplitId) => void;
 }
@@ -49,7 +47,6 @@ const ALL_MUSCLES: MuscleGroup[] = [
 export function ProgressView({
   history,
   templates,
-  customExercises,
   stretchCompletedDates,
   onStartSplit,
 }: ProgressViewProps) {
@@ -127,7 +124,7 @@ export function ProgressView({
 
     SPLIT_ORDER.forEach((sid) => {
       templates[sid].exercises.forEach((item) => {
-        const ex = getExerciseById(item.exerciseId, customExercises);
+        const ex = getExerciseById(item.exerciseId);
         ex.primaryMuscles.forEach((m) => {
           plannedMuscleCoverage[m] = (plannedMuscleCoverage[m] ?? 0) + item.sets;
         });
@@ -145,7 +142,7 @@ export function ProgressView({
       plannedMuscleCoverage,
       personalBests,
     };
-  }, [history, weekStart, templates, customExercises]);
+  }, [history, weekStart, templates]);
 
   return (
     <div className="space-y-4 pb-6">
@@ -160,7 +157,7 @@ export function ProgressView({
 
       {/* 2x2 Compact Mobile KPI Grid */}
       <section className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <Flame className="w-3.5 h-3.5 text-[var(--accent)]" />
             <span>Sessions</span>
@@ -173,7 +170,7 @@ export function ProgressView({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <Dumbbell className="w-3.5 h-3.5 text-[var(--accent)]" />
             <span>Total Reps</span>
@@ -186,10 +183,10 @@ export function ProgressView({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <TrendingUp className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span>Hold Time</span>
+            <span>Hold Volume</span>
           </div>
           <p className="font-mono tabular-nums text-2xl font-bold text-[var(--text-primary)] mt-1.5">
             {stats.totalHoldSeconds}s
@@ -199,7 +196,7 @@ export function ProgressView({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent)]" />
             <span>Mobility</span>
@@ -214,7 +211,7 @@ export function ProgressView({
       </section>
 
       {/* Weekly 4-Day Split Checklist */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
             This Week’s Split
@@ -250,12 +247,12 @@ export function ProgressView({
         </div>
       </section>
 
-      {/* Personal Bests & Overload Targets */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      {/* Personal Bests */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
         <div className="flex items-center gap-2 mb-3">
           <Award className="w-4 h-4 text-[var(--accent)]" />
           <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-            Exercise Records &amp; Overload
+            Exercise Records
           </h2>
         </div>
 
@@ -265,7 +262,7 @@ export function ProgressView({
               No completed sets logged yet
             </p>
             <p className="text-xs text-[var(--text-muted)] mt-1">
-              Log your first workout to track rep records and next overload targets.
+              Log your first workout to track rep records across every split.
             </p>
             <button
               type="button"
@@ -277,36 +274,42 @@ export function ProgressView({
           </div>
         ) : (
           <div className="divide-y divide-[var(--border)]">
-            {stats.personalBests.slice(0, 12).map((pb) => (
-              <div
-                key={pb.exerciseId}
-                className="py-2.5 flex items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold text-[var(--text-primary)] truncate">
-                    {pb.name}
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    Last {formatShortDate(pb.lastDateISO)}
-                    {pb.bandTension ? ` · ${pb.bandTension}` : ''}
-                  </p>
+            {stats.personalBests.slice(0, 12).map((pb) => {
+              const nextTarget =
+                pb.trackingType === 'seconds'
+                  ? Math.min(180, pb.bestSet + 5)
+                  : Math.min(30, pb.bestSet + 1);
+              return (
+                <div
+                  key={pb.exerciseId}
+                  className="py-2.5 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[var(--text-primary)] truncate">
+                      {pb.name}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Last {formatShortDate(pb.lastDateISO)}
+                      {pb.bandTension ? ` · ${pb.bandTension}` : ''}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-mono tabular-nums font-bold text-[var(--accent)]">
+                      Best: {formatTargetLabel(pb.bestSet, pb.trackingType)}
+                    </p>
+                    <p className="font-mono tabular-nums text-[11px] text-[var(--text-muted)]">
+                      Next: {formatTargetLabel(nextTarget, pb.trackingType)}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <p className="font-mono tabular-nums font-bold text-[var(--accent)]">
-                    Best: {formatTargetLabel(pb.bestSet, pb.trackingType)}
-                  </p>
-                  <p className="font-mono tabular-nums text-[11px] text-[var(--text-muted)]">
-                    Next: {formatTargetLabel(pb.bestSet + (pb.trackingType === 'seconds' ? 5 : 1), pb.trackingType)}
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
 
       {/* Weekly Muscle Coverage */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
         <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
           Muscle Group Sets This Week
         </h2>
@@ -328,7 +331,7 @@ export function ProgressView({
                     {done} / {target} sets
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-[var(--bg)] border border-[var(--border)] overflow-hidden">
+                <div className="h-2 rounded-full bg-black/50 border border-[var(--border)] overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-300"
                     style={{
@@ -343,8 +346,8 @@ export function ProgressView({
         </div>
       </section>
 
-      {/* Completed Sessions Log */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      {/* Completed Sessions Log (No duration label) */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
         <h2 className="font-display text-base font-bold text-[var(--text-primary)] mb-2">
           Session History
         </h2>
@@ -369,8 +372,7 @@ export function ProgressView({
                         {wk.splitName}
                       </p>
                       <p className="text-xs text-[var(--text-muted)] font-mono tabular-nums mt-0.5">
-                        {formatShortDate(wk.dateISO)} · {wk.durationMinutes}m · {wk.totalSets} sets ·{' '}
-                        {wk.totalReps} reps
+                        {formatShortDate(wk.dateISO)} · {wk.totalSets} sets · {wk.totalReps} reps
                       </p>
                     </div>
                     {open ? (

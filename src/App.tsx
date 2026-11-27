@@ -1,6 +1,7 @@
-import { WifiOff } from 'lucide-react';
+import { Smartphone, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { BottomNav } from './components/BottomNav';
+import { DynamicBoxBackground } from './components/DynamicBoxBackground';
 import { Header } from './components/Header';
 import { LibraryView } from './components/LibraryView';
 import { ProgressView } from './components/ProgressView';
@@ -23,16 +24,17 @@ function getDefaultSplitForToday(schedule: Record<number, SplitId | 'rest'>): Sp
 export default function App() {
   const {
     data,
+    user,
+    authLoading,
+    authError,
+    signIn,
+    signOut,
     setTheme,
-    cycleTheme,
-    toggleSound,
     toggleIncludeAbs,
     markWarmupDone,
     toggleSetCompletion,
     editPlannedExercise,
     swapExercise,
-    addExerciseToSplit,
-    createCustomExercise,
     removeExerciseFromSplit,
     finishWorkout,
     updateProfile,
@@ -62,14 +64,24 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh bg-[var(--bg)] text-[var(--text-primary)] flex justify-center">
-      {/* Strict Mobile-Only App Frame */}
-      <div className="w-full max-w-[430px] min-h-dvh flex flex-col sm:border-x sm:border-[var(--border)] bg-[var(--bg)] relative">
+    <div className="min-h-dvh text-[var(--text-primary)] flex justify-center relative overflow-x-hidden">
+      {/* Dynamic Black-Box & Traveling Light-String Background */}
+      <DynamicBoxBackground />
+
+      {/* Vertical Portrait-Only Guard for Rotated Mobile Devices (No Rotate Toggle) */}
+      <div className="hidden max-h-[480px]:landscape:flex fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center">
+        <Smartphone className="w-10 h-10 text-[var(--accent)] mb-3" />
+        <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+          Portrait Mode Only
+        </h2>
+        <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-xs">
+          Hold your phone vertically to use Ballistic.
+        </p>
+      </div>
+
+      {/* Strict Mobile Vertical App Frame */}
+      <div className="w-full max-w-[430px] min-h-dvh flex flex-col sm:border-x sm:border-[var(--border)] bg-transparent relative z-10">
         <Header
-          theme={data.theme}
-          soundEnabled={data.soundEnabled}
-          onCycleTheme={cycleTheme}
-          onToggleSound={toggleSound}
           onGoHome={() => {
             setActiveTab('today');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -77,9 +89,9 @@ export default function App() {
         />
 
         {!isOnline && (
-          <div className="px-4 py-2 bg-[var(--surface-elevated)] border-b border-[var(--border)] text-[11px] font-medium text-[var(--accent)] flex items-center gap-2">
+          <div className="px-4 py-2 bg-[var(--surface-solid)] border-b border-[var(--border)] text-[11px] font-medium text-[var(--accent)] flex items-center gap-2">
             <WifiOff className="w-3.5 h-3.5 shrink-0" />
-            <span>Offline Mode — All workouts save locally on your device.</span>
+            <span>Offline Mode — Workouts save locally on your device.</span>
           </div>
         )}
 
@@ -90,10 +102,8 @@ export default function App() {
               onSelectSplit={setSelectedSplit}
               templates={data.templates}
               absFinisher={data.absFinisher}
-              customExercises={data.customExercises}
               activeSession={data.activeSession}
               history={data.history}
-              soundEnabled={data.soundEnabled}
               onToggleIncludeAbs={toggleIncludeAbs}
               onMarkWarmupDone={markWarmupDone}
               onToggleSet={toggleSetCompletion}
@@ -102,36 +112,24 @@ export default function App() {
               onRemoveExercise={removeExerciseFromSplit}
               onFinishWorkout={finishWorkout}
               onLaunchStretch={handleLaunchStretch}
-              onGoToLibrary={() => {
-                setActiveTab('library');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
             />
           )}
 
           {activeTab === 'stretch' && (
             <StretchView
               initialRoutineId={stretchRoutineId}
-              soundEnabled={data.soundEnabled}
               stretchCompletedDates={data.stretchCompletedDates}
               activeSplitId={selectedSplit}
               onRoutineCompleted={logStretchComplete}
             />
           )}
 
-          {activeTab === 'library' && (
-            <LibraryView
-              customExercises={data.customExercises}
-              onAddExerciseToSplit={addExerciseToSplit}
-              onCreateCustomExercise={createCustomExercise}
-            />
-          )}
+          {activeTab === 'library' && <LibraryView />}
 
           {activeTab === 'progress' && (
             <ProgressView
               history={data.history}
               templates={data.templates}
-              customExercises={data.customExercises}
               stretchCompletedDates={data.stretchCompletedDates}
               onStartSplit={handleStartSplit}
             />
@@ -142,6 +140,11 @@ export default function App() {
               theme={data.theme}
               profile={data.profile}
               weightHistory={data.weightHistory}
+              user={user}
+              authLoading={authLoading}
+              authError={authError}
+              onSignIn={signIn}
+              onSignOut={signOut}
               onSelectTheme={setTheme}
               onUpdateProfile={updateProfile}
               onLogWeight={logWeight}

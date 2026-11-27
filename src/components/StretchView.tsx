@@ -15,7 +15,6 @@ import { formatSecondsClock } from '../utils/format';
 
 interface StretchViewProps {
   initialRoutineId?: string | null;
-  soundEnabled: boolean;
   stretchCompletedDates: string[];
   activeSplitId: SplitId;
   onRoutineCompleted: (isWarmup: boolean, activeSplitId: SplitId) => void;
@@ -23,7 +22,6 @@ interface StretchViewProps {
 
 export function StretchView({
   initialRoutineId,
-  soundEnabled,
   stretchCompletedDates,
   activeSplitId,
   onRoutineCompleted,
@@ -70,12 +68,12 @@ export function StretchView({
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           if (stepIndex < routine.steps.length - 1) {
-            playChime('start', soundEnabled);
+            playChime('start', true);
             const nextIdx = stepIndex + 1;
             setStepIndex(nextIdx);
             return routine.steps[nextIdx].durationSeconds;
           } else {
-            playChime('complete', soundEnabled);
+            playChime('complete', true);
             setIsRunning(false);
             setFinishedRoutineId(routine.id);
             onRoutineCompleted(routine.category === 'Warm-up', activeSplitId);
@@ -83,13 +81,13 @@ export function StretchView({
           }
         }
         if (prev <= 4) {
-          playChime('tick', soundEnabled);
+          playChime('tick', true);
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [isRunning, stepIndex, routine, soundEnabled, onRoutineCompleted, activeSplitId]);
+  }, [isRunning, stepIndex, routine, onRoutineCompleted, activeSplitId]);
 
   const progress =
     currentStep.durationSeconds > 0
@@ -108,7 +106,7 @@ export function StretchView({
 
   return (
     <div className="space-y-4 pb-6">
-      {/* Compact Header (No hero image) */}
+      {/* Compact Header */}
       <div>
         <p className="text-xs font-medium text-[var(--text-muted)]">
           Joint Safety · {stretchCompletedDates.length} Mobility Days Logged
@@ -118,8 +116,8 @@ export function StretchView({
         </h1>
       </div>
 
-      {/* Outlined Routine Selector */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      {/* Non-Scrolling 3-Column Selector: Pre-Workout, Post-Workout, Joint Reset */}
+      <div className="grid grid-cols-3 gap-2">
         {STRETCH_ROUTINES.map((item) => {
           const active = item.id === routine.id;
           return (
@@ -127,21 +125,20 @@ export function StretchView({
               key={item.id}
               type="button"
               onClick={() => selectRoutine(item)}
-              className={`min-h-[42px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ${
+              className={`min-h-[44px] px-2 rounded-xl text-xs font-semibold text-center leading-tight ${
                 active ? 'btn-outline-solid' : 'btn-outline-neutral'
               }`}
             >
-              {item.name}
+              {item.shortLabel}
             </button>
           );
         })}
       </div>
 
-      {/* Guided Timer Card */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+      {/* Guided Timer Card (No estimated minutes label) */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-5">
         <p className="text-xs text-[var(--text-muted)]">
-          {routine.category} · Step {stepIndex + 1} of {routine.steps.length} · ~
-          {routine.estimatedMinutes} min
+          {routine.category} · Step {stepIndex + 1} of {routine.steps.length}
         </p>
         <h2 className="font-display text-xl font-bold text-[var(--text-primary)] mt-0.5">
           {currentStep.name}
@@ -215,7 +212,7 @@ export function StretchView({
                   jumpToStep(0);
                   setIsRunning(true);
                 } else {
-                  if (!isRunning) playChime('start', soundEnabled);
+                  if (!isRunning) playChime('start', true);
                   setIsRunning((r) => !r);
                 }
               }}
@@ -258,7 +255,7 @@ export function StretchView({
           <p className="text-sm text-[var(--text-primary)] leading-relaxed">
             {currentStep.cue}
           </p>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/70 p-3 flex items-start gap-2">
+          <div className="rounded-xl border border-[var(--border)] bg-black/45 p-3 flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               <strong className="text-[var(--text-primary)]">Safety:</strong>{' '}
@@ -269,7 +266,7 @@ export function StretchView({
       </section>
 
       {/* Sequence Steps */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
         <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
           Routine Steps
         </h3>
@@ -289,7 +286,7 @@ export function StretchView({
                 className={`w-full text-left p-3 rounded-xl flex items-center justify-between gap-3 border transition-colors ${
                   isCurrent
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                    : 'border-[var(--border)] bg-[var(--bg)]/40 hover:border-[var(--border-strong)]'
+                    : 'border-[var(--border)] bg-black/40 hover:border-[var(--border-strong)]'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">

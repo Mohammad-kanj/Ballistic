@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user fitness profile containing age, height, weight, BMI metrics, and unit preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name from Google account."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "User email address (private, owner-only)."
+        },
+        "age": {
+          "type": "number",
+          "description": "User age in years (10 to 110)."
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "User height in centimeters (100 to 250)."
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Current user weight in kilograms (25 to 300)."
+        },
+        "unitSystem": {
+          "type": "string",
+          "enum": ["metric", "imperial"],
+          "description": "Preferred display unit system."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["lime", "bluegreen", "silver", "bw"],
+          "description": "Preferred UI color theme."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": ["uid", "age", "heightCm", "weightKg", "unitSystem", "theme", "createdAt", "updatedAt"]
+    },
+    "WeightLog": {
+      "title": "WeightLog",
+      "description": "Timestamped bodyweight entry owned by a specific user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owning user."
+        },
+        "dateISO": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date in YYYY-MM-DD format."
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Recorded weight in kilograms (25 to 300)."
+        },
+        "bmi": {
+          "type": "number",
+          "description": "Computed BMI snapshot at the time of entry (8 to 80)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of entry creation."
+        }
+      },
+      "required": ["ownerId", "dateISO", "weightKg", "bmi", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile storing age, height, weight, unit system, and theme."
+    },
+    "/users/{userId}/weightLogs/{entryId}": {
+      "schema": { "$ref": "#/entities/WeightLog" },
+      "description": "Owner-only weight and BMI history entries nested under the user's profile."
+    }
+  }
+}

@@ -1,4 +1,4 @@
-export type ThemeId = 'forest' | 'burgundy' | 'violet' | 'bw';
+export type ThemeId = 'lime' | 'bluegreen' | 'silver' | 'bw';
 
 export type MuscleGroup =
   | 'Chest'
@@ -39,15 +39,15 @@ export interface Exercise {
   difficulty: DifficultyLevel;
   trackingType: TrackingType;
   defaultSets: number;
-  defaultTarget: number; // reps or seconds
-  defaultRestSeconds: number;
+  defaultTarget: number; // reps (max 30) or seconds (max 180)
+  defaultRestSeconds: number; // max 180
   formCues: string[];
   safetyNote: string;
   substitutes: string[];
   regressionId?: string;
   progressionId?: string;
   isAbs?: boolean;
-  isCustom?: boolean;
+  supportsBand?: boolean;
 }
 
 export interface PlannedExercise {
@@ -56,7 +56,7 @@ export interface PlannedExercise {
   sets: number;
   target: number;
   restSeconds: number;
-  bandTension?: string; // e.g., "Light Band", "Medium Band"
+  bandTension?: string;
   note?: string;
 }
 
@@ -66,7 +66,6 @@ export interface WorkoutTemplate {
   shortName: string;
   subtitle: string;
   focusAreas: string;
-  estimatedMinutes: number;
   recommendedStretchId: string;
   coachingTip: string;
   exercises: PlannedExercise[];
@@ -114,7 +113,6 @@ export interface CompletedWorkout {
   splitName: string;
   dateISO: string;
   completedAt: string;
-  durationMinutes: number;
   includedAbs: boolean;
   warmupDone: boolean;
   cooldownDone: boolean;
@@ -137,9 +135,9 @@ export interface StretchStep {
 export interface StretchRoutine {
   id: string;
   name: string;
+  shortLabel: string;
   category: 'Warm-up' | 'Cool-down' | 'Mobility';
   recommendedFor?: SplitId | 'all';
-  estimatedMinutes: number;
   description: string;
   steps: StretchStep[];
 }
@@ -148,11 +146,13 @@ export interface WeightEntry {
   id: string;
   dateISO: string;
   weightKg: number;
+  bmi?: number;
   note?: string;
 }
 
 export interface BodyProfile {
   unitSystem: 'metric' | 'imperial';
+  age: number;
   heightCm: number;
   weightKg: number;
   weeklyGoalDays: number;
@@ -161,7 +161,6 @@ export interface BodyProfile {
 export interface FitnessStoreData {
   profile: BodyProfile;
   weightHistory: WeightEntry[];
-  customExercises: Exercise[];
   templates: Record<SplitId, WorkoutTemplate>;
   absFinisher: PlannedExercise[];
   weeklySchedule: Record<number, SplitId | 'rest'>;
@@ -169,5 +168,4 @@ export interface FitnessStoreData {
   history: CompletedWorkout[];
   stretchCompletedDates: string[];
   theme: ThemeId;
-  soundEnabled: boolean;
 }
