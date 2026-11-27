@@ -1,0 +1,6 @@
+{
+  "name": "Barline",
+  "description": "Home calisthenics workout tracker with Push/Pull/Legs/Upper splits, locked-by-default sets, exercise substitutes, guided stretching, hydration, and body progression.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
