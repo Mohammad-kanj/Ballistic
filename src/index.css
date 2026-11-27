@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Outfit", system-ui, -apple-system, sans-serif;
@@ -7,13 +6,102 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* ==================== 4 CUSTOM THEMES ==================== */
+
+:root,
+[data-theme="forest"] {
+  --bg: #0a110d;
+  --surface: #111c16;
+  --surface-elevated: #17261e;
+  --border: #253b2e;
+  --border-strong: #375745;
+  --text-primary: #f1f7f3;
+  --text-secondary: #a5bbae;
+  --text-muted: #708a7b;
+  --accent: #34d399;
+  --accent-strong: #10b981;
+  --accent-soft: rgba(52, 211, 153, 0.12);
+  --accent-secondary: rgba(52, 211, 153, 0.36);
+  --on-accent: #042217;
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.12);
+  --muscle-base: #1e3127;
+  --muscle-stroke: #385947;
+}
+
+[data-theme="burgundy"] {
+  --bg: #13090d;
+  --surface: #1d0f14;
+  --surface-elevated: #28151c;
+  --border: #442330;
+  --border-strong: #633345;
+  --text-primary: #fdf2f5;
+  --text-secondary: #d4b0bc;
+  --text-muted: #997180;
+  --accent: #fb7185;
+  --accent-strong: #e11d48;
+  --accent-soft: rgba(251, 113, 133, 0.13);
+  --accent-secondary: rgba(251, 113, 133, 0.38);
+  --on-accent: #27060f;
+  --danger: #fda4af;
+  --danger-soft: rgba(253, 164, 175, 0.14);
+  --muscle-base: #301821;
+  --muscle-stroke: #5b2e3e;
+}
+
+[data-theme="violet"] {
+  --bg: #0d0a16;
+  --surface: #151024;
+  --surface-elevated: #1e1733;
+  --border: #332752;
+  --border-strong: #4d3b7a;
+  --text-primary: #f5f3ff;
+  --text-secondary: #beb5db;
+  --text-muted: #8478a8;
+  --accent: #a78bfa;
+  --accent-strong: #7c3aed;
+  --accent-soft: rgba(167, 139, 250, 0.14);
+  --accent-secondary: rgba(167, 139, 250, 0.38);
+  --on-accent: #170a33;
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.12);
+  --muscle-base: #261d40;
+  --muscle-stroke: #493875;
+}
+
+[data-theme="bw"] {
+  --bg: #000000;
+  --surface: #0b0b0b;
+  --surface-elevated: #161616;
+  --border: #2a2a2a;
+  --border-strong: #525252;
+  --text-primary: #ffffff;
+  --text-secondary: #b8b8b8;
+  --text-muted: #7c7c7c;
+  --accent: #ffffff;
+  --accent-strong: #e5e5e5;
+  --accent-soft: rgba(255, 255, 255, 0.1);
+  --accent-secondary: rgba(255, 255, 255, 0.38);
+  --on-accent: #000000;
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --muscle-base: #1f1f1f;
+  --muscle-stroke: #484848;
+}
+
 @layer base {
-  html {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--text-primary);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
   }
 
-  h1, h2, h3, .font-display {
+  h1,
+  h2,
+  h3,
+  .font-display {
     font-family: var(--font-display);
     text-wrap: balance;
   }
@@ -23,12 +111,63 @@
   }
 }
 
-/* Safe area padding for notched phones */
+/* ==================== OUTLINED BUTTON SYSTEM ==================== */
+.btn-outline-accent {
+  border: 1.5px solid var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+.btn-outline-accent:hover:not(:disabled) {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+.btn-outline-accent:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-outline-solid {
+  border: 1.5px solid var(--accent);
+  background-color: var(--accent);
+  color: var(--on-accent);
+  transition: opacity 150ms ease, transform 120ms ease;
+}
+.btn-outline-solid:hover:not(:disabled) {
+  opacity: 0.92;
+}
+.btn-outline-solid:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-outline-neutral {
+  border: 1.5px solid var(--border-strong);
+  background-color: transparent;
+  color: var(--text-primary);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+.btn-outline-neutral:hover:not(:disabled) {
+  background-color: var(--surface-elevated);
+  border-color: var(--accent);
+}
+.btn-outline-neutral:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-outline-danger {
+  border: 1.5px solid var(--danger);
+  background-color: var(--danger-soft);
+  color: var(--danger);
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+.btn-outline-danger:hover:not(:disabled) {
+  background-color: var(--danger);
+  color: #09090b;
+}
+
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Hide scrollbars cleanly on horizontal chip/day strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

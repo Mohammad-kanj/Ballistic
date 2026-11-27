@@ -21,7 +21,6 @@ export function HoldTimerModal({
   onClose,
   onCompleteSet,
 }: HoldTimerModalProps) {
-  // Phase: 'prep' (3s get-in-position countdown) -> 'hold' -> 'done'
   const [phase, setPhase] = useState<'ready' | 'prep' | 'hold' | 'done'>('ready');
   const [prepLeft, setPrepLeft] = useState(3);
   const [secondsLeft, setSecondsLeft] = useState(targetSeconds);
@@ -79,26 +78,26 @@ export function HoldTimerModal({
       : phase === 'hold'
       ? (targetSeconds - secondsLeft) / Math.max(1, targetSeconds)
       : 0;
-  const radius = 84;
+  const radius = 80;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - progress);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={`${exerciseName} hold timer`}
     >
-      <div className="w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
-        <div className="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden" />
+      <div className="w-full max-w-[430px] bg-[var(--surface)] rounded-t-3xl border-t border-x border-[var(--border-strong)] p-5 pb-7 shadow-2xl">
+        <div className="w-10 h-1 bg-[var(--border-strong)] rounded-full mx-auto mb-4" />
 
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-medium text-[var(--text-muted)]">
               Set {setNumber} · Timed Hold
             </p>
-            <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white mt-0.5">
+            <h3 className="font-display text-xl font-bold text-[var(--text-primary)] mt-0.5">
               {exerciseName}
             </h3>
           </div>
@@ -106,65 +105,57 @@ export function HoldTimerModal({
             type="button"
             onClick={onClose}
             aria-label="Close timer"
-            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white"
+            className="btn-outline-neutral min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Circular SVG countdown */}
-        <div className="my-7 flex flex-col items-center justify-center">
-          <div className="relative w-48 h-48 flex items-center justify-center">
-            <svg className="w-full h-full -rotate-90" viewBox="0 0 200 200">
+        <div className="my-6 flex flex-col items-center justify-center">
+          <div className="relative w-44 h-44 flex items-center justify-center">
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 184 184">
               <circle
-                cx="100"
-                cy="100"
+                cx="92"
+                cy="92"
                 r={radius}
                 fill="none"
-                stroke="currentColor"
-                strokeWidth="10"
-                className="text-slate-100 dark:text-slate-800"
+                stroke="var(--border)"
+                strokeWidth="9"
               />
               <circle
-                cx="100"
-                cy="100"
+                cx="92"
+                cy="92"
                 r={radius}
                 fill="none"
-                stroke="currentColor"
-                strokeWidth="10"
+                stroke="var(--accent)"
+                strokeWidth="9"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeDashoffset}
-                className={`transition-all duration-300 ${
-                  phase === 'done'
-                    ? 'text-emerald-600 dark:text-emerald-500'
-                    : 'text-orange-600 dark:text-orange-500'
-                }`}
+                className="transition-all duration-300"
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
               {phase === 'prep' ? (
                 <>
-                  <span className="text-xs font-semibold text-orange-600 dark:text-orange-400">
-                    Get Ready
-                  </span>
-                  <span className="font-mono tabular-nums text-5xl font-bold text-slate-900 dark:text-white mt-1">
+                  <span className="text-xs font-semibold text-[var(--accent)]">Get Ready</span>
+                  <span className="font-mono tabular-nums text-5xl font-bold text-[var(--text-primary)] mt-1">
                     {prepLeft}
                   </span>
                 </>
               ) : phase === 'done' ? (
                 <>
-                  <Check className="w-10 h-10 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 mt-1">
+                  <Check className="w-10 h-10 text-[var(--accent)]" />
+                  <span className="text-sm font-semibold text-[var(--accent)] mt-1">
                     Hold Complete
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="font-mono tabular-nums text-5xl font-bold text-slate-900 dark:text-white">
+                  <span className="font-mono tabular-nums text-5xl font-bold text-[var(--text-primary)]">
                     {secondsLeft}s
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <span className="text-xs text-[var(--text-muted)] mt-1">
                     Target {targetSeconds}s
                   </span>
                 </>
@@ -173,8 +164,7 @@ export function HoldTimerModal({
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {phase === 'ready' && (
             <button
               type="button"
@@ -182,7 +172,7 @@ export function HoldTimerModal({
                 playChime('tick', soundEnabled);
                 setPhase('prep');
               }}
-              className="flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-semibold text-sm transition-colors"
+              className="btn-outline-accent flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl font-semibold text-sm"
             >
               <Play className="w-4 h-4 fill-current" />
               Start 3s Prep &amp; Hold
@@ -194,7 +184,7 @@ export function HoldTimerModal({
               <button
                 type="button"
                 onClick={() => setPaused((p) => !p)}
-                className="flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold text-sm transition-colors"
+                className="btn-outline-accent flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl font-semibold text-sm"
               >
                 {paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
                 {paused ? 'Resume' : 'Pause'}
@@ -208,7 +198,7 @@ export function HoldTimerModal({
                   setPaused(false);
                 }}
                 aria-label="Reset hold timer"
-                className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="btn-outline-neutral min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -222,7 +212,7 @@ export function HoldTimerModal({
                 onCompleteSet();
                 onClose();
               }}
-              className="flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors"
+              className="btn-outline-solid flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl font-semibold text-sm"
             >
               <Check className="w-4 h-4" />
               Log Set Complete
@@ -237,9 +227,9 @@ export function HoldTimerModal({
               onCompleteSet();
               onClose();
             }}
-            className="w-full mt-3 min-h-[44px] text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors"
+            className="btn-outline-neutral w-full mt-2.5 min-h-[44px] rounded-xl text-xs font-semibold"
           >
-            Mark Set Done Without Timer
+            Mark Done Without Timer
           </button>
         )}
       </div>

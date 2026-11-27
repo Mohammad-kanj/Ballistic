@@ -1,14 +1,15 @@
+import { WifiOff } from 'lucide-react';
 import { useState } from 'react';
-import { BodyView } from './components/BodyView';
 import { BottomNav } from './components/BottomNav';
 import { Header } from './components/Header';
 import { LibraryView } from './components/LibraryView';
 import { ProgressView } from './components/ProgressView';
+import { SettingsView } from './components/SettingsView';
 import { StretchView } from './components/StretchView';
 import { WorkoutView } from './components/WorkoutView';
 import { useFitnessStore } from './hooks/useFitnessStore';
+import { useOnlineStatus } from './hooks/usePWAInstall';
 import { NavTab, SplitId } from './types/fitness';
-import { getTodayISO } from './utils/format';
 
 function getDefaultSplitForToday(schedule: Record<number, SplitId | 'rest'>): SplitId {
   const dayOfWeek = new Date().getDay();
@@ -22,7 +23,8 @@ function getDefaultSplitForToday(schedule: Record<number, SplitId | 'rest'>): Sp
 export default function App() {
   const {
     data,
-    toggleTheme,
+    setTheme,
+    cycleTheme,
     toggleSound,
     toggleIncludeAbs,
     markWarmupDone,
@@ -30,9 +32,9 @@ export default function App() {
     editPlannedExercise,
     swapExercise,
     addExerciseToSplit,
+    createCustomExercise,
     removeExerciseFromSplit,
     finishWorkout,
-    addWater,
     updateProfile,
     logWeight,
     deleteWeightEntry,
@@ -40,14 +42,12 @@ export default function App() {
     resetTemplatesToDefault,
   } = useFitnessStore();
 
+  const isOnline = useOnlineStatus();
   const [activeTab, setActiveTab] = useState<NavTab>('today');
   const [selectedSplit, setSelectedSplit] = useState<SplitId>(
     () => data.activeSession?.splitId ?? getDefaultSplitForToday(data.weeklySchedule)
   );
   const [stretchRoutineId, setStretchRoutineId] = useState<string | null>(null);
-
-  const todayISO = getTodayISO();
-  const todayWaterMl = data.waterByDate[todayISO] ?? 0;
 
   const handleLaunchStretch = (routineId: string) => {
     setStretchRoutineId(routineId);
@@ -61,105 +61,104 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleHeaderPrimaryAction = () => {
-    if (activeTab !== 'today') {
-      setActiveTab('today');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      handleLaunchStretch('pre-warmup');
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-[#F6F7F9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
-      <Header
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        theme={data.theme}
-        onToggleTheme={toggleTheme}
-        onStartPrimaryAction={handleHeaderPrimaryAction}
-        primaryActionLabel={activeTab === 'today' ? 'Joint Warm-up' : 'Today’s Workout'}
-      />
+    <div className="min-h-dvh bg-[var(--bg)] text-[var(--text-primary)] flex justify-center">
+      {/* Strict Mobile-Only App Frame */}
+      <div className="w-full max-w-[430px] min-h-dvh flex flex-col sm:border-x sm:border-[var(--border)] bg-[var(--bg)] relative">
+        <Header
+          theme={data.theme}
+          soundEnabled={data.soundEnabled}
+          onCycleTheme={cycleTheme}
+          onToggleSound={toggleSound}
+          onGoHome={() => {
+            setActiveTab('today');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-24 lg:pb-12">
-        {activeTab === 'today' && (
-          <WorkoutView
-            selectedSplit={selectedSplit}
-            onSelectSplit={setSelectedSplit}
-            templates={data.templates}
-            absFinisher={data.absFinisher}
-            activeSession={data.activeSession}
-            history={data.history}
-            todayWaterMl={todayWaterMl}
-            dailyWaterGoalMl={data.profile.dailyWaterGoalMl}
-            unitSystem={data.profile.unitSystem}
-            soundEnabled={data.soundEnabled}
-            onToggleIncludeAbs={toggleIncludeAbs}
-            onMarkWarmupDone={markWarmupDone}
-            onToggleSet={toggleSetCompletion}
-            onEditExercise={editPlannedExercise}
-            onSwapExercise={swapExercise}
-            onRemoveExercise={removeExerciseFromSplit}
-            onFinishWorkout={finishWorkout}
-            onAddWater={addWater}
-            onLaunchStretch={handleLaunchStretch}
-            onGoToLibrary={() => {
-              setActiveTab('library');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
+        {!isOnline && (
+          <div className="px-4 py-2 bg-[var(--surface-elevated)] border-b border-[var(--border)] text-[11px] font-medium text-[var(--accent)] flex items-center gap-2">
+            <WifiOff className="w-3.5 h-3.5 shrink-0" />
+            <span>Offline Mode — All workouts save locally on your device.</span>
+          </div>
         )}
 
-        {activeTab === 'stretch' && (
-          <StretchView
-            initialRoutineId={stretchRoutineId}
-            soundEnabled={data.soundEnabled}
-            onToggleSound={toggleSound}
-            stretchCompletedDates={data.stretchCompletedDates}
-            activeSplitId={selectedSplit}
-            onRoutineCompleted={logStretchComplete}
-          />
-        )}
+        <main className="flex-1 px-4 pt-4 pb-24">
+          {activeTab === 'today' && (
+            <WorkoutView
+              selectedSplit={selectedSplit}
+              onSelectSplit={setSelectedSplit}
+              templates={data.templates}
+              absFinisher={data.absFinisher}
+              customExercises={data.customExercises}
+              activeSession={data.activeSession}
+              history={data.history}
+              soundEnabled={data.soundEnabled}
+              onToggleIncludeAbs={toggleIncludeAbs}
+              onMarkWarmupDone={markWarmupDone}
+              onToggleSet={toggleSetCompletion}
+              onEditExercise={editPlannedExercise}
+              onSwapExercise={swapExercise}
+              onRemoveExercise={removeExerciseFromSplit}
+              onFinishWorkout={finishWorkout}
+              onLaunchStretch={handleLaunchStretch}
+              onGoToLibrary={() => {
+                setActiveTab('library');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
 
-        {activeTab === 'library' && (
-          <LibraryView onAddExerciseToSplit={addExerciseToSplit} />
-        )}
+          {activeTab === 'stretch' && (
+            <StretchView
+              initialRoutineId={stretchRoutineId}
+              soundEnabled={data.soundEnabled}
+              stretchCompletedDates={data.stretchCompletedDates}
+              activeSplitId={selectedSplit}
+              onRoutineCompleted={logStretchComplete}
+            />
+          )}
 
-        {activeTab === 'progress' && (
-          <ProgressView
-            history={data.history}
-            templates={data.templates}
-            stretchCompletedDates={data.stretchCompletedDates}
-            onStartSplit={handleStartSplit}
-          />
-        )}
+          {activeTab === 'library' && (
+            <LibraryView
+              customExercises={data.customExercises}
+              onAddExerciseToSplit={addExerciseToSplit}
+              onCreateCustomExercise={createCustomExercise}
+            />
+          )}
 
-        {activeTab === 'body' && (
-          <BodyView
-            profile={data.profile}
-            weightHistory={data.weightHistory}
-            waterByDate={data.waterByDate}
-            theme={data.theme}
-            onToggleTheme={toggleTheme}
-            onAddWater={addWater}
-            onUpdateProfile={updateProfile}
-            onLogWeight={logWeight}
-            onDeleteWeightEntry={deleteWeightEntry}
-            onResetTemplates={resetTemplatesToDefault}
-          />
-        )}
-      </main>
+          {activeTab === 'progress' && (
+            <ProgressView
+              history={data.history}
+              templates={data.templates}
+              customExercises={data.customExercises}
+              stretchCompletedDates={data.stretchCompletedDates}
+              onStartSplit={handleStartSplit}
+            />
+          )}
 
-      <BottomNav
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+          {activeTab === 'settings' && (
+            <SettingsView
+              theme={data.theme}
+              profile={data.profile}
+              weightHistory={data.weightHistory}
+              onSelectTheme={setTheme}
+              onUpdateProfile={updateProfile}
+              onLogWeight={logWeight}
+              onDeleteWeightEntry={deleteWeightEntry}
+              onResetTemplates={resetTemplatesToDefault}
+            />
+          )}
+        </main>
+
+        <BottomNav
+          activeTab={activeTab}
+          onSelectTab={(tab) => {
+            setActiveTab(tab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      </div>
     </div>
   );
 }

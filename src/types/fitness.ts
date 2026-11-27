@@ -1,3 +1,5 @@
+export type ThemeId = 'forest' | 'burgundy' | 'violet' | 'bw';
+
 export type MuscleGroup =
   | 'Chest'
   | 'Back'
@@ -15,6 +17,7 @@ export type MuscleGroup =
 export type EquipmentType =
   | 'Floor'
   | 'Pull-up Bar'
+  | 'Resistance Band'
   | 'Chair / Bench'
   | 'Wall / Towel';
 
@@ -22,9 +25,9 @@ export type DifficultyLevel = 'Beginner' | 'Intermediate' | 'Advanced';
 
 export type TrackingType = 'reps' | 'seconds';
 
-export type SplitId = 'push' | 'pull' | 'legs' | 'upper' | 'conditioning';
+export type SplitId = 'push' | 'pull' | 'legs' | 'upper';
 
-export type NavTab = 'today' | 'stretch' | 'library' | 'progress' | 'body';
+export type NavTab = 'today' | 'stretch' | 'library' | 'progress' | 'settings';
 
 export interface Exercise {
   id: string;
@@ -40,18 +43,20 @@ export interface Exercise {
   defaultRestSeconds: number;
   formCues: string[];
   safetyNote: string;
-  substitutes: string[]; // IDs of exercises targeting the same muscles
+  substitutes: string[];
   regressionId?: string;
   progressionId?: string;
   isAbs?: boolean;
+  isCustom?: boolean;
 }
 
 export interface PlannedExercise {
-  uid: string; // unique row ID inside a workout template
+  uid: string;
   exerciseId: string;
   sets: number;
-  target: number; // reps or seconds
+  target: number;
   restSeconds: number;
+  bandTension?: string; // e.g., "Light Band", "Medium Band"
   note?: string;
 }
 
@@ -63,14 +68,13 @@ export interface WorkoutTemplate {
   focusAreas: string;
   estimatedMinutes: number;
   recommendedStretchId: string;
-  heroImage: string;
   coachingTip: string;
   exercises: PlannedExercise[];
 }
 
 export interface ActiveSetProgress {
   completed: boolean;
-  actualTarget: number; // actual reps or seconds completed
+  actualTarget: number;
   completedAt?: string;
 }
 
@@ -80,7 +84,6 @@ export interface ActiveSessionState {
   includeAbs: boolean;
   warmupDone: boolean;
   cooldownDone: boolean;
-  // keyed by PlannedExercise.uid
   overrides: Record<
     string,
     {
@@ -88,9 +91,9 @@ export interface ActiveSessionState {
       sets?: number;
       target?: number;
       restSeconds?: number;
+      bandTension?: string;
     }
   >;
-  // keyed by PlannedExercise.uid -> array of set progress
   setsProgress: Record<string, ActiveSetProgress[]>;
 }
 
@@ -100,16 +103,17 @@ export interface CompletedExerciseLog {
   trackingType: TrackingType;
   primaryMuscles: MuscleGroup[];
   setsCompleted: number;
-  totalVolume: number; // sum of reps or sum of seconds
+  totalVolume: number;
   bestSet: number;
+  bandTension?: string;
 }
 
 export interface CompletedWorkout {
   id: string;
   splitId: SplitId;
   splitName: string;
-  dateISO: string; // YYYY-MM-DD
-  completedAt: string; // ISO timestamp
+  dateISO: string;
+  completedAt: string;
   durationMinutes: number;
   includedAbs: boolean;
   warmupDone: boolean;
@@ -151,23 +155,19 @@ export interface BodyProfile {
   unitSystem: 'metric' | 'imperial';
   heightCm: number;
   weightKg: number;
-  dailyWaterGoalMl: number;
   weeklyGoalDays: number;
 }
 
 export interface FitnessStoreData {
   profile: BodyProfile;
   weightHistory: WeightEntry[];
-  // keyed by YYYY-MM-DD -> ml consumed
-  waterByDate: Record<string, number>;
-  // customizable workout templates
+  customExercises: Exercise[];
   templates: Record<SplitId, WorkoutTemplate>;
   absFinisher: PlannedExercise[];
-  // scheduled split per weekday (0 = Sun, 1 = Mon ... 6 = Sat)
   weeklySchedule: Record<number, SplitId | 'rest'>;
   activeSession: ActiveSessionState | null;
   history: CompletedWorkout[];
-  stretchCompletedDates: string[]; // YYYY-MM-DD list
-  theme: 'light' | 'dark';
+  stretchCompletedDates: string[];
+  theme: ThemeId;
   soundEnabled: boolean;
 }

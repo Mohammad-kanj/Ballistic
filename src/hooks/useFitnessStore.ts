@@ -11,14 +11,23 @@ import {
   BodyProfile,
   CompletedExerciseLog,
   CompletedWorkout,
+  Exercise,
   FitnessStoreData,
   PlannedExercise,
   SplitId,
+  ThemeId,
   WeightEntry,
 } from '../types/fitness';
 import { getTodayISO } from '../utils/format';
 
-const STORAGE_KEY = 'barline_fitness_store_v1';
+const STORAGE_KEY = 'ballistic_store_v2';
+
+const THEME_META_COLORS: Record<ThemeId, string> = {
+  forest: '#0A110D',
+  burgundy: '#13090D',
+  violet: '#0D0A16',
+  bw: '#000000',
+};
 
 function createInitialData(): FitnessStoreData {
   const today = getTodayISO();
@@ -27,7 +36,6 @@ function createInitialData(): FitnessStoreData {
       unitSystem: 'metric',
       heightCm: 176,
       weightKg: 72,
-      dailyWaterGoalMl: 2600,
       weeklyGoalDays: 4,
     },
     weightHistory: [
@@ -35,19 +43,17 @@ function createInitialData(): FitnessStoreData {
         id: 'w-init',
         dateISO: today,
         weightKg: 72,
-        note: 'Starting baseline',
+        note: 'Starting weight',
       },
     ],
-    waterByDate: {
-      [today]: 0,
-    },
+    customExercises: [],
     templates: structuredClone(DEFAULT_WORKOUT_TEMPLATES),
     absFinisher: structuredClone(DEFAULT_ABS_FINISHER),
     weeklySchedule: { ...DEFAULT_WEEKLY_SCHEDULE },
     activeSession: null,
     history: [],
     stretchCompletedDates: [],
-    theme: 'light',
+    theme: 'forest',
     soundEnabled: true,
   };
 }
@@ -59,14 +65,25 @@ function loadStore(): FitnessStoreData {
     if (!raw) return createInitialData();
     const parsed = JSON.parse(raw) as Partial<FitnessStoreData>;
     const fallback = createInitialData();
+    const validThemes: ThemeId[] = ['forest', 'burgundy', 'violet', 'bw'];
+    const theme = validThemes.includes(parsed.theme as ThemeId)
+      ? (parsed.theme as ThemeId)
+      : fallback.theme;
+
     return {
       ...fallback,
       ...parsed,
+      theme,
       profile: { ...fallback.profile, ...(parsed.profile ?? {}) },
-      templates: { ...fallback.templates, ...(parsed.templates ?? {}) },
+      customExercises: parsed.customExercises ?? [],
+      templates: {
+        push: parsed.templates?.push ?? fallback.templates.push,
+        pull: parsed.templates?.pull ?? fallback.templates.pull,
+        legs: parsed.templates?.legs ?? fallback.templates.legs,
+        upper: parsed.templates?.upper ?? fallback.templates.upper,
+      },
       absFinisher: parsed.absFinisher?.length ? parsed.absFinisher : fallback.absFinisher,
       weeklySchedule: { ...fallback.weeklySchedule, ...(parsed.weeklySchedule ?? {}) },
-      waterByDate: parsed.waterByDate ?? fallback.waterByDate,
       weightHistory: parsed.weightHistory ?? fallback.weightHistory,
       history: parsed.history ?? [],
       stretchCompletedDates: parsed.stretchCompletedDates ?? [],
@@ -88,6 +105,7 @@ export function getResolvedPlannedExercise(
     sets: override.sets ?? item.sets,
     target: override.target ?? item.target,
     restSeconds: override.restSeconds ?? item.restSeconds,
+    bandTension: override.bandTension !== undefined ? override.bandTension : item.bandTension,
   };
 }
 
@@ -103,19 +121,23 @@ export function useFitnessStore() {
   }, [data]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (data.theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    document.documentElement.setAttribute('data-theme', data.theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', THEME_META_COLORS[data.theme]);
     }
   }, [data.theme]);
 
-  const toggleTheme = useCallback(() => {
-    setData((prev) => ({
-      ...prev,
-      theme: prev.theme === 'dark' ? 'light' : 'dark',
-    }));
+  const setTheme = useCallback((theme: ThemeId) => {
+    setData((prev) => ({ ...prev, theme }));
+  }, []);
+
+  const cycleTheme = useCallback(() => {
+    const order: ThemeId[] = ['forest', 'burgundy', 'violet', 'bw'];
+    setData((prev) => {
+      const idx = order.indexOf(prev.theme);
+      return { ...prev, theme: order[(idx + 1) % order.length] };
+    });
   }, []);
 
   const toggleSound = useCallback(() => {
@@ -123,26 +145,6 @@ export function useFitnessStore() {
       ...prev,
       soundEnabled: !prev.soundEnabled,
     }));
-  }, []);
-
-  const startSession = useCallback((splitId: SplitId) => {
-    setData((prev) => {
-      if (prev.activeSession && prev.activeSession.splitId === splitId) {
-        return prev;
-      }
-      return {
-        ...prev,
-        activeSession: {
-          splitId,
-          startedAt: new Date().toISOString(),
-          includeAbs: true,
-          warmupDone: false,
-          cooldownDone: false,
-          overrides: {},
-          setsProgress: {},
-        },
-      };
-    });
   }, []);
 
   const toggleIncludeAbs = useCallback((splitId: SplitId) => {
@@ -256,7 +258,7 @@ export function useFitnessStore() {
       splitId: SplitId,
       uid: string,
       isAbsItem: boolean,
-      updates: { sets: number; target: number; restSeconds: number },
+      updates: { sets: number; target: number; restSeconds: number; bandTension?: string },
       scope: 'session' | 'template'
     ) => {
       setData((prev) => {
@@ -299,13 +301,11 @@ export function useFitnessStore() {
             ...updates,
           };
         } else if (nextOverrides[uid]) {
-          // keep swapped exerciseId if any, sync sets/target/rest to template
           nextOverrides[uid] = {
             exerciseId: nextOverrides[uid].exerciseId,
           };
         }
 
-        // Resize existing setsProgress safely if set count changed
         const prevProgress = current.setsProgress[uid];
         const nextSetsProgress = { ...current.setsProgress };
         if (prevProgress) {
@@ -344,8 +344,8 @@ export function useFitnessStore() {
       newExerciseId: string,
       scope: 'session' | 'template'
     ) => {
-      const nextEx = getExerciseById(newExerciseId);
       setData((prev) => {
+        const nextEx = getExerciseById(newExerciseId, prev.customExercises);
         const nextTemplates = { ...prev.templates };
         let nextAbs = prev.absFinisher;
 
@@ -404,7 +404,6 @@ export function useFitnessStore() {
           delete nextOverrides[uid];
         }
 
-        // Reset completed checkmarks for that specific swapped row so the new exercise starts fresh
         const nextSetsProgress = { ...current.setsProgress };
         delete nextSetsProgress[uid];
 
@@ -424,16 +423,16 @@ export function useFitnessStore() {
   );
 
   const addExerciseToSplit = useCallback((splitId: SplitId | 'abs', exerciseId: string) => {
-    const ex = getExerciseById(exerciseId);
-    const newItem: PlannedExercise = {
-      uid: `${splitId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      exerciseId: ex.id,
-      sets: ex.defaultSets,
-      target: ex.defaultTarget,
-      restSeconds: ex.defaultRestSeconds,
-    };
-
     setData((prev) => {
+      const ex = getExerciseById(exerciseId, prev.customExercises);
+      const newItem: PlannedExercise = {
+        uid: `${splitId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        exerciseId: ex.id,
+        sets: ex.defaultSets,
+        target: ex.defaultTarget,
+        restSeconds: ex.defaultRestSeconds,
+      };
+
       if (splitId === 'abs') {
         return {
           ...prev,
@@ -453,6 +452,54 @@ export function useFitnessStore() {
       };
     });
   }, []);
+
+  const createCustomExercise = useCallback(
+    (exercise: Omit<Exercise, 'id' | 'isCustom'>, addToSplit?: SplitId | 'abs') => {
+      const id = `custom-${Date.now()}`;
+      const created: Exercise = {
+        ...exercise,
+        id,
+        isCustom: true,
+      };
+
+      setData((prev) => {
+        const nextCustom = [created, ...prev.customExercises];
+        if (!addToSplit) {
+          return { ...prev, customExercises: nextCustom };
+        }
+
+        const newItem: PlannedExercise = {
+          uid: `${addToSplit}-${Date.now()}`,
+          exerciseId: id,
+          sets: created.defaultSets,
+          target: created.defaultTarget,
+          restSeconds: created.defaultRestSeconds,
+        };
+
+        if (addToSplit === 'abs') {
+          return {
+            ...prev,
+            customExercises: nextCustom,
+            absFinisher: [...prev.absFinisher, newItem],
+          };
+        }
+
+        const tpl = prev.templates[addToSplit];
+        return {
+          ...prev,
+          customExercises: nextCustom,
+          templates: {
+            ...prev.templates,
+            [addToSplit]: {
+              ...tpl,
+              exercises: [...tpl.exercises, newItem],
+            },
+          },
+        };
+      });
+    },
+    []
+  );
 
   const removeExerciseFromSplit = useCallback(
     (splitId: SplitId, uid: string, isAbsItem: boolean) => {
@@ -500,7 +547,7 @@ export function useFitnessStore() {
 
       for (const rawItem of items) {
         const resolved = getResolvedPlannedExercise(rawItem, session);
-        const ex = getExerciseById(resolved.exerciseId);
+        const ex = getExerciseById(resolved.exerciseId, prev.customExercises);
         const progressArr = session?.setsProgress[rawItem.uid] ?? [];
         const completedSets = progressArr.filter((s) => s.completed);
 
@@ -521,13 +568,12 @@ export function useFitnessStore() {
             setsCompleted: completedSets.length,
             totalVolume: vol,
             bestSet: best,
+            bandTension: resolved.bandTension,
           });
         }
       }
 
-      if (totalSets === 0) {
-        return prev;
-      }
+      if (totalSets === 0) return prev;
 
       const startedTime = session?.startedAt
         ? new Date(session.startedAt).getTime()
@@ -562,27 +608,6 @@ export function useFitnessStore() {
       };
     });
     return createdLog;
-  }, []);
-
-  const clearActiveSession = useCallback(() => {
-    setData((prev) => ({
-      ...prev,
-      activeSession: null,
-    }));
-  }, []);
-
-  const addWater = useCallback((deltaMl: number, dateISO = getTodayISO()) => {
-    setData((prev) => {
-      const current = prev.waterByDate[dateISO] ?? 0;
-      const next = Math.max(0, Math.min(8000, current + deltaMl));
-      return {
-        ...prev,
-        waterByDate: {
-          ...prev.waterByDate,
-          [dateISO]: next,
-        },
-      };
-    });
   }, []);
 
   const updateProfile = useCallback((updates: Partial<BodyProfile>) => {
@@ -671,19 +696,18 @@ export function useFitnessStore() {
 
   return {
     data,
-    toggleTheme,
+    setTheme,
+    cycleTheme,
     toggleSound,
-    startSession,
     toggleIncludeAbs,
     markWarmupDone,
     toggleSetCompletion,
     editPlannedExercise,
     swapExercise,
     addExerciseToSplit,
+    createCustomExercise,
     removeExerciseFromSplit,
     finishWorkout,
-    clearActiveSession,
-    addWater,
     updateProfile,
     logWeight,
     deleteWeightEntry,

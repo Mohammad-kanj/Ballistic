@@ -1,6 +1,5 @@
 import {
   Award,
-  CalendarDays,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -13,6 +12,7 @@ import { getExerciseById } from '../data/exercises';
 import { SPLIT_ORDER } from '../data/workouts';
 import {
   CompletedWorkout,
+  Exercise,
   MuscleGroup,
   SplitId,
   WorkoutTemplate,
@@ -26,6 +26,7 @@ import {
 interface ProgressViewProps {
   history: CompletedWorkout[];
   templates: Record<SplitId, WorkoutTemplate>;
+  customExercises: Exercise[];
   stretchCompletedDates: string[];
   onStartSplit: (splitId: SplitId) => void;
 }
@@ -48,11 +49,11 @@ const ALL_MUSCLES: MuscleGroup[] = [
 export function ProgressView({
   history,
   templates,
+  customExercises,
   stretchCompletedDates,
   onStartSplit,
 }: ProgressViewProps) {
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
-
   const weekStart = getStartOfWeekISO();
 
   const stats = useMemo(() => {
@@ -64,7 +65,6 @@ export function ProgressView({
     const totalHoldSeconds = history.reduce((sum, w) => sum + w.totalHoldSeconds, 0);
     const totalSets = history.reduce((sum, w) => sum + w.totalSets, 0);
 
-    // Weekly sets per muscle group (from completed workouts this week)
     const weeklyMuscleSets: Record<MuscleGroup, number> = Object.fromEntries(
       ALL_MUSCLES.map((m) => [m, 0])
     ) as Record<MuscleGroup, number>;
@@ -77,7 +77,6 @@ export function ProgressView({
       }
     }
 
-    // Exercise Personal Bests & Total Volume
     const pbMap: Record<
       string,
       {
@@ -88,6 +87,7 @@ export function ProgressView({
         totalVolume: number;
         sessionsCount: number;
         lastDateISO: string;
+        bandTension?: string;
       }
     > = {};
 
@@ -103,6 +103,7 @@ export function ProgressView({
             totalVolume: ex.totalVolume,
             sessionsCount: 1,
             lastDateISO: wk.dateISO,
+            bandTension: ex.bandTension,
           };
         } else {
           current.bestSet = Math.max(current.bestSet, ex.bestSet);
@@ -110,6 +111,7 @@ export function ProgressView({
           current.sessionsCount += 1;
           if (wk.dateISO > current.lastDateISO) {
             current.lastDateISO = wk.dateISO;
+            current.bandTension = ex.bandTension;
           }
         }
       }
@@ -119,20 +121,18 @@ export function ProgressView({
       (a, b) => b.sessionsCount - a.sessionsCount || b.totalVolume - a.totalVolume
     );
 
-    // Planned weekly sets across the core 4 splits (Push, Pull, Legs, Upper) to show full-body coverage
     const plannedMuscleCoverage: Record<MuscleGroup, number> = Object.fromEntries(
       ALL_MUSCLES.map((m) => [m, 0])
     ) as Record<MuscleGroup, number>;
 
-    (['push', 'pull', 'legs', 'upper'] as SplitId[]).forEach((sid) => {
+    SPLIT_ORDER.forEach((sid) => {
       templates[sid].exercises.forEach((item) => {
-        const ex = getExerciseById(item.exerciseId);
+        const ex = getExerciseById(item.exerciseId, customExercises);
         ex.primaryMuscles.forEach((m) => {
           plannedMuscleCoverage[m] = (plannedMuscleCoverage[m] ?? 0) + item.sets;
         });
       });
     });
-    // Abs done across 4 workouts (~9 sets × 4 = 36, or 12 working sets per core group)
     plannedMuscleCoverage.Core += 12;
 
     return {
@@ -145,91 +145,86 @@ export function ProgressView({
       plannedMuscleCoverage,
       personalBests,
     };
-  }, [history, weekStart, templates]);
+  }, [history, weekStart, templates, customExercises]);
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-4 pb-6">
       <div>
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          Training Progression &amp; Weekly Split Balance
+        <p className="text-xs font-medium text-[var(--text-muted)]">
+          Progressive Overload · Weekly Split Volume
         </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
+        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-0.5">
           Progression So Far
         </h1>
       </div>
 
-      {/* Top 4 KPI Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <Flame className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-            <span>Workouts Logged</span>
+      {/* 2x2 Compact Mobile KPI Grid */}
+      <section className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+            <Flame className="w-3.5 h-3.5 text-[var(--accent)]" />
+            <span>Sessions</span>
           </div>
-          <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
+          <p className="font-mono tabular-nums text-2xl font-bold text-[var(--text-primary)] mt-1.5">
             {history.length}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {stats.thisWeekCount} completed this week
+          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+            {stats.thisWeekCount} this week
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <Dumbbell className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+            <Dumbbell className="w-3.5 h-3.5 text-[var(--accent)]" />
             <span>Total Reps</span>
           </div>
-          <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
+          <p className="font-mono tabular-nums text-2xl font-bold text-[var(--text-primary)] mt-1.5">
             {stats.totalReps.toLocaleString()}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Across {stats.totalSets} working sets
+          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+            {stats.totalSets} sets logged
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Isometric Holds</span>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+            <TrendingUp className="w-3.5 h-3.5 text-[var(--accent)]" />
+            <span>Hold Time</span>
           </div>
-          <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
+          <p className="font-mono tabular-nums text-2xl font-bold text-[var(--text-primary)] mt-1.5">
             {stats.totalHoldSeconds}s
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Dead hangs &amp; hollow holds
+          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+            Hangs &amp; hollow holds
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <CalendarDays className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-            <span>Mobility Days</span>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent)]" />
+            <span>Mobility</span>
           </div>
-          <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
+          <p className="font-mono tabular-nums text-2xl font-bold text-[var(--text-primary)] mt-1.5">
             {stretchCompletedDates.length}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Warm-up &amp; stretch logs
+          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+            Stretch days done
           </p>
         </div>
       </section>
 
-      {/* Weekly Once-a-Week Split Checklist */}
-      <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-              This Week’s Split Checklist
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Hit each core split once a week · Tap any workout to launch it now
-            </p>
-          </div>
-          <span className="font-mono tabular-nums text-xs font-semibold text-slate-700 dark:text-slate-300">
-            {stats.completedSplitsThisWeek.size} / 4 core days
+      {/* Weekly 4-Day Split Checklist */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+            This Week’s Split
+          </h2>
+          <span className="font-mono tabular-nums text-xs font-semibold text-[var(--accent)]">
+            {stats.completedSplitsThisWeek.size} / 4
           </span>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           {SPLIT_ORDER.map((sid) => {
             const tpl = templates[sid];
             const done = stats.completedSplitsThisWeek.has(sid);
@@ -238,203 +233,177 @@ export function ProgressView({
                 key={sid}
                 type="button"
                 onClick={() => onStartSplit(sid)}
-                className={`p-3.5 rounded-2xl border text-left transition-colors ${
-                  done
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
-                    : 'bg-slate-50/70 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 hover:border-orange-400 dark:hover:border-orange-500'
+                className={`min-h-[56px] p-3 rounded-xl text-left flex items-center justify-between ${
+                  done ? 'btn-outline-solid' : 'btn-outline-neutral'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-sm font-bold text-slate-900 dark:text-white">
-                    {tpl.shortName}
-                  </span>
-                  <CheckCircle2
-                    className={`w-4 h-4 ${
-                      done
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-slate-300 dark:text-slate-700'
-                    }`}
-                  />
+                <div>
+                  <p className="font-display text-sm font-bold">{tpl.shortName}</p>
+                  <p className="text-[11px] opacity-80">
+                    {done ? 'Completed' : 'Tap to train'}
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
-                  {done ? 'Completed' : sid === 'conditioning' ? 'Optional bonus' : 'Scheduled'}
-                </p>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* 2-Column Muscle Coverage + Personal Bests */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Muscle Group Balance */}
-        <section className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
-          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-            Full-Body Muscle Coverage
+      {/* Personal Bests & Overload Targets */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Award className="w-4 h-4 text-[var(--accent)]" />
+          <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+            Exercise Records &amp; Overload
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Weekly completed sets vs. your Push/Pull/Legs/Upper target sets
+        </div>
+
+        {stats.personalBests.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--border-strong)] p-6 text-center">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              No completed sets logged yet
+            </p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              Log your first workout to track rep records and next overload targets.
+            </p>
+            <button
+              type="button"
+              onClick={() => onStartSplit('push')}
+              className="btn-outline-accent mt-3.5 min-h-[42px] px-4 rounded-xl text-xs font-semibold"
+            >
+              Start Push Day
+            </button>
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--border)]">
+            {stats.personalBests.slice(0, 12).map((pb) => (
+              <div
+                key={pb.exerciseId}
+                className="py-2.5 flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-[var(--text-primary)] truncate">
+                    {pb.name}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Last {formatShortDate(pb.lastDateISO)}
+                    {pb.bandTension ? ` · ${pb.bandTension}` : ''}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="font-mono tabular-nums font-bold text-[var(--accent)]">
+                    Best: {formatTargetLabel(pb.bestSet, pb.trackingType)}
+                  </p>
+                  <p className="font-mono tabular-nums text-[11px] text-[var(--text-muted)]">
+                    Next: {formatTargetLabel(pb.bestSet + (pb.trackingType === 'seconds' ? 5 : 1), pb.trackingType)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Weekly Muscle Coverage */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+          Muscle Group Sets This Week
+        </h2>
+        <p className="text-xs text-[var(--text-muted)] mt-0.5 mb-4">
+          Completed sets vs. your Push / Pull / Legs / Upper target
+        </p>
+
+        <div className="space-y-2.5">
+          {ALL_MUSCLES.map((muscle) => {
+            const done = stats.weeklyMuscleSets[muscle] ?? 0;
+            const target = Math.max(3, stats.plannedMuscleCoverage[muscle] ?? 6);
+            const pct = Math.min(100, Math.round((done / target) * 100));
+
+            return (
+              <div key={muscle}>
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="font-medium text-[var(--text-primary)]">{muscle}</span>
+                  <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                    {done} / {target} sets
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-[var(--bg)] border border-[var(--border)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: 'var(--accent)',
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Completed Sessions Log */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <h2 className="font-display text-base font-bold text-[var(--text-primary)] mb-2">
+          Session History
+        </h2>
+
+        {history.length === 0 ? (
+          <p className="text-xs text-[var(--text-muted)]">
+            Completed workouts will appear here with full set and rep breakdowns.
           </p>
-
-          <div className="mt-5 space-y-3">
-            {ALL_MUSCLES.map((muscle) => {
-              const done = stats.weeklyMuscleSets[muscle] ?? 0;
-              const target = Math.max(3, stats.plannedMuscleCoverage[muscle] ?? 6);
-              const pct = Math.min(100, Math.round((done / target) * 100));
-
+        ) : (
+          <div className="divide-y divide-[var(--border)]">
+            {history.map((wk) => {
+              const open = expandedSessionId === wk.id;
               return (
-                <div key={muscle}>
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-medium text-slate-800 dark:text-slate-200">
-                      {muscle}
-                    </span>
-                    <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                      {done} / {target} sets
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        pct >= 100
-                          ? 'bg-emerald-600 dark:bg-emerald-500'
-                          : 'bg-orange-600 dark:bg-orange-500'
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
+                <div key={wk.id} className="py-3 first:pt-1 last:pb-0">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedSessionId(open ? null : wk.id)}
+                    className="w-full text-left flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-[var(--text-primary)]">
+                        {wk.splitName}
+                      </p>
+                      <p className="text-xs text-[var(--text-muted)] font-mono tabular-nums mt-0.5">
+                        {formatShortDate(wk.dateISO)} · {wk.durationMinutes}m · {wk.totalSets} sets ·{' '}
+                        {wk.totalReps} reps
+                      </p>
+                    </div>
+                    {open ? (
+                      <ChevronUp className="w-4 h-4 text-[var(--accent)] shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                    )}
+                  </button>
+
+                  {open && (
+                    <div className="mt-2.5 pt-2.5 border-t border-[var(--border)] space-y-1.5">
+                      {wk.exercises.map((ex) => (
+                        <div
+                          key={ex.exerciseId}
+                          className="flex items-center justify-between text-xs text-[var(--text-secondary)]"
+                        >
+                          <span className="truncate pr-2">{ex.exerciseName}</span>
+                          <span className="font-mono tabular-nums text-[var(--text-primary)] shrink-0">
+                            {ex.setsCompleted}× ·{' '}
+                            {ex.trackingType === 'seconds'
+                              ? `${ex.totalVolume}s`
+                              : `${ex.totalVolume} reps`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
-        </section>
-
-        {/* Personal Bests & Workout History */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Exercise Personal Bests */}
-          <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
-            <div className="flex items-center gap-2">
-              <Award className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                Exercise Personal Bests
-              </h2>
-            </div>
-
-            {stats.personalBests.length === 0 ? (
-              <div className="mt-4 py-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-dashed border-slate-200 dark:border-slate-800 px-4">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  No completed sets logged yet
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Finish your first workout on the Today tab to start tracking rep and hold personal records.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onStartSplit('push')}
-                  className="mt-4 min-h-[42px] px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold"
-                >
-                  Start Push Day
-                </button>
-              </div>
-            ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      <th className="py-2 pr-3">Exercise</th>
-                      <th className="py-2 px-3 text-right">Best Set</th>
-                      <th className="py-2 px-3 text-right">Total Logged</th>
-                      <th className="py-2 pl-3 text-right">Last Done</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
-                    {stats.personalBests.slice(0, 12).map((pb) => (
-                      <tr key={pb.exerciseId}>
-                        <td className="py-3 pr-3 font-medium text-slate-900 dark:text-white">
-                          {pb.name}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-orange-600 dark:text-orange-400">
-                          {formatTargetLabel(pb.bestSet, pb.trackingType)}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                          {pb.trackingType === 'seconds'
-                            ? `${pb.totalVolume}s`
-                            : `${pb.totalVolume} reps`}
-                        </td>
-                        <td className="py-3 pl-3 text-right text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                          {formatShortDate(pb.lastDateISO)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          {/* Session History Log */}
-          <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-              Completed Sessions
-            </h2>
-
-            {history.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
-                Your completed workouts will appear here with full set and rep breakdowns.
-              </p>
-            ) : (
-              <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
-                {history.map((wk) => {
-                  const open = expandedSessionId === wk.id;
-                  return (
-                    <div key={wk.id} className="py-3.5 first:pt-0 last:pb-0">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedSessionId(open ? null : wk.id)}
-                        className="w-full text-left flex items-center justify-between gap-3"
-                      >
-                        <div>
-                          <p className="text-sm font-bold text-slate-900 dark:text-white">
-                            {wk.splitName}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
-                            {formatShortDate(wk.dateISO)} · {wk.durationMinutes} min · {wk.totalSets}{' '}
-                            sets · {wk.totalReps} reps
-                            {wk.totalHoldSeconds > 0 ? ` · ${wk.totalHoldSeconds}s` : ''}
-                          </p>
-                        </div>
-                        {open ? (
-                          <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                        )}
-                      </button>
-
-                      {open && (
-                        <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                          {wk.exercises.map((ex) => (
-                            <div
-                              key={ex.exerciseId}
-                              className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300"
-                            >
-                              <span>{ex.exerciseName}</span>
-                              <span className="font-mono tabular-nums text-slate-800 dark:text-slate-200">
-                                {ex.setsCompleted} sets ·{' '}
-                                {ex.trackingType === 'seconds'
-                                  ? `${ex.totalVolume}s total`
-                                  : `${ex.totalVolume} reps`}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
+        )}
+      </section>
     </div>
   );
 }

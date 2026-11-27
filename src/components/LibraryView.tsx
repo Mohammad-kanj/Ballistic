@@ -6,14 +6,27 @@ import {
   Plus,
   Search,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EXERCISES, getExerciseById } from '../data/exercises';
-import { EquipmentType, Exercise, MuscleGroup, SplitId } from '../types/fitness';
+import {
+  EquipmentType,
+  Exercise,
+  MuscleGroup,
+  SplitId,
+  TrackingType,
+} from '../types/fitness';
 import { formatTargetLabel } from '../utils/format';
+import { MuscleDiagram } from './MuscleDiagram';
 
 interface LibraryViewProps {
+  customExercises: Exercise[];
   onAddExerciseToSplit: (splitId: SplitId | 'abs', exerciseId: string) => void;
+  onCreateCustomExercise: (
+    exercise: Omit<Exercise, 'id' | 'isCustom'>,
+    addToSplit?: SplitId | 'abs'
+  ) => void;
 }
 
 const MUSCLE_FILTERS: ('All' | MuscleGroup)[] = [
@@ -36,6 +49,7 @@ const EQUIPMENT_FILTERS: ('All' | EquipmentType)[] = [
   'All',
   'Floor',
   'Pull-up Bar',
+  'Resistance Band',
   'Chair / Bench',
   'Wall / Towel',
 ];
@@ -45,21 +59,41 @@ const TARGET_WORKOUT_OPTIONS: { id: SplitId | 'abs'; label: string }[] = [
   { id: 'pull', label: 'Pull Day' },
   { id: 'legs', label: 'Legs Day' },
   { id: 'upper', label: 'Upper Day' },
-  { id: 'conditioning', label: 'Power Day' },
   { id: 'abs', label: 'Abs Finisher' },
 ];
 
-export function LibraryView({ onAddExerciseToSplit }: LibraryViewProps) {
+export function LibraryView({
+  customExercises,
+  onAddExerciseToSplit,
+  onCreateCustomExercise,
+}: LibraryViewProps) {
   const [query, setQuery] = useState('');
   const [muscleFilter, setMuscleFilter] = useState<'All' | MuscleGroup>('All');
   const [equipmentFilter, setEquipmentFilter] = useState<'All' | EquipmentType>('All');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addedToast, setAddedToast] = useState<string | null>(null);
+  const [showCreateSheet, setShowCreateSheet] = useState(false);
+
+  // Custom exercise form state
+  const [cName, setCName] = useState('');
+  const [cPrimary, setCPrimary] = useState<MuscleGroup>('Chest');
+  const [cSecondary, setCSecondary] = useState<MuscleGroup | ''>('Triceps');
+  const [cEquipment, setCEquipment] = useState<EquipmentType>('Floor');
+  const [cTracking, setCTracking] = useState<TrackingType>('reps');
+  const [cSets, setCSets] = useState(3);
+  const [cTarget, setCTarget] = useState(10);
+  const [cHowTo, setCHowTo] = useState('');
+  const [cSplit, setCSplit] = useState<SplitId | 'abs' | ''>('push');
+
+  const allExercises = useMemo(
+    () => [...customExercises, ...EXERCISES],
+    [customExercises]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return EXERCISES.filter((ex) => {
+    return allExercises.filter((ex) => {
       if (
         muscleFilter !== 'All' &&
         !ex.primaryMuscles.includes(muscleFilter) &&
@@ -76,63 +110,101 @@ export function LibraryView({ onAddExerciseToSplit }: LibraryViewProps) {
       }
       return true;
     });
-  }, [query, muscleFilter, equipmentFilter]);
+  }, [allExercises, query, muscleFilter, equipmentFilter]);
+
+  const showToast = (msg: string) => {
+    setAddedToast(msg);
+    window.setTimeout(() => setAddedToast(null), 2600);
+  };
 
   const handleAdd = (ex: Exercise, target: SplitId | 'abs', label: string) => {
     onAddExerciseToSplit(target, ex.id);
     setAddingId(null);
-    setAddedToast(`Added ${ex.name} to ${label}`);
-    window.setTimeout(() => setAddedToast(null), 2600);
+    showToast(`Added ${ex.name} to ${label}`);
+  };
+
+  const handleCreateSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = cName.trim();
+    if (!trimmed) return;
+    onCreateCustomExercise(
+      {
+        name: trimmed,
+        splitTags: cSplit && cSplit !== 'abs' ? [cSplit] : ['push', 'pull', 'legs', 'upper'],
+        primaryMuscles: [cPrimary],
+        secondaryMuscles: cSecondary && cSecondary !== cPrimary ? [cSecondary] : [],
+        equipment: cEquipment,
+        difficulty: 'Intermediate',
+        trackingType: cTracking,
+        defaultSets: Math.max(1, Math.min(8, cSets)),
+        defaultTarget: Math.max(1, Math.min(180, cTarget)),
+        defaultRestSeconds: 90,
+        formCues: [
+          cHowTo.trim() ||
+            'Move through a full, controlled range of motion with braced core and steady breathing.',
+        ],
+        safetyNote: 'Stop a set immediately if you feel sharp joint pain.',
+        substitutes: [],
+        isAbs: cSplit === 'abs',
+      },
+      cSplit || undefined
+    );
+    setCName('');
+    setCHowTo('');
+    setShowCreateSheet(false);
+    showToast(`Created ${trimmed}`);
   };
 
   return (
-    <div className="space-y-6 pb-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="space-y-4 pb-6">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            100% Home Bodyweight &amp; Pull-up Bar · {EXERCISES.length} Movements
+          <p className="text-xs font-medium text-[var(--text-muted)]">
+            Pull-up Bar · Bands · Floor · {allExercises.length} Moves
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
-            Calisthenics Exercise Library
+          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-0.5">
+            Exercise Library
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Explore progressions, form cues, joint-safe substitutes, and add any exercise to your weekly split.
-          </p>
         </div>
-
-        {/* Search Input */}
-        <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search push-ups, hamstrings..."
-            className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
-          />
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowCreateSheet(true)}
+          className="btn-outline-accent min-h-[42px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          New Move
+        </button>
       </div>
 
-      {/* Confirmation Toast */}
+      {/* Search */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search push-ups, band face pulls, hamstrings..."
+          className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[var(--surface)] border border-[var(--border-strong)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+        />
+      </div>
+
       {addedToast && (
-        <div className="rounded-xl bg-emerald-600 text-white px-4 py-3 text-sm font-medium flex items-center gap-2">
+        <div className="rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] px-4 py-3 text-xs font-semibold flex items-center gap-2">
           <Check className="w-4 h-4 shrink-0" />
           <span>{addedToast}</span>
         </div>
       )}
 
-      {/* Filter Bar */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+      {/* Muscle Filters */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {MUSCLE_FILTERS.map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setMuscleFilter(m)}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                muscleFilter === m
-                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ${
+                muscleFilter === m ? 'btn-outline-solid' : 'btn-outline-neutral'
               }`}
             >
               {m}
@@ -140,32 +212,27 @@ export function LibraryView({ onAddExerciseToSplit }: LibraryViewProps) {
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {EQUIPMENT_FILTERS.map((eq) => (
             <button
               key={eq}
               type="button"
               onClick={() => setEquipmentFilter(eq)}
-              className={`min-h-[38px] px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                equipmentFilter === eq
-                  ? 'bg-orange-600 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
+              className={`min-h-[36px] px-3 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 ${
+                equipmentFilter === eq ? 'btn-outline-accent' : 'btn-outline-neutral'
               }`}
             >
-              {eq === 'All' ? 'All Equipment' : eq}
+              {eq === 'All' ? 'All Gear' : eq}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Results Grid */}
+      {/* Exercise Cards */}
       {filtered.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center">
-          <p className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-            No matching calisthenics exercises
-          </p>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Try clearing your search or switching the muscle or equipment filter.
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+          <p className="font-display text-base font-bold text-[var(--text-primary)]">
+            No matching exercises
           </p>
           <button
             type="button"
@@ -174,124 +241,125 @@ export function LibraryView({ onAddExerciseToSplit }: LibraryViewProps) {
               setMuscleFilter('All');
               setEquipmentFilter('All');
             }}
-            className="mt-4 min-h-[44px] px-5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold"
+            className="btn-outline-accent mt-3 min-h-[42px] px-4 rounded-xl text-xs font-semibold"
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-3">
           {filtered.map((ex) => {
             const isExpanded = expandedId === ex.id;
             const isAdding = addingId === ex.id;
-            const regression = ex.regressionId ? getExerciseById(ex.regressionId) : null;
-            const progression = ex.progressionId ? getExerciseById(ex.progressionId) : null;
+            const regression = ex.regressionId
+              ? getExerciseById(ex.regressionId, customExercises)
+              : null;
+            const progression = ex.progressionId
+              ? getExerciseById(ex.progressionId, customExercises)
+              : null;
 
             return (
               <article
                 key={ex.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between"
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
               >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {ex.equipment} · {ex.difficulty}
-                      </p>
-                      <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white mt-0.5">
-                        {ex.name}
-                      </h2>
-                    </div>
-                    <span className="font-mono tabular-nums text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0 pt-0.5">
-                      {ex.defaultSets}×{formatTargetLabel(ex.defaultTarget, ex.trackingType)}
-                    </span>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      {ex.equipment} · {ex.difficulty}
+                      {ex.isCustom ? ' · Custom' : ''}
+                    </p>
+                    <h2 className="font-display text-lg font-bold text-[var(--text-primary)] mt-0.5">
+                      {ex.name}
+                    </h2>
                   </div>
-
-                  <p className="text-xs font-medium text-orange-700 dark:text-orange-400 mt-2">
-                    Primary: {ex.primaryMuscles.join(', ')}
-                    {ex.secondaryMuscles.length > 0 && (
-                      <span className="text-slate-500 dark:text-slate-400 font-normal">
-                        {' '}
-                        · Secondary: {ex.secondaryMuscles.join(', ')}
-                      </span>
-                    )}
-                  </p>
-
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed">
-                    {ex.formCues[0]}
-                  </p>
-
-                  {isExpanded && (
-                    <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3 text-xs">
-                      <div>
-                        <p className="font-semibold text-slate-900 dark:text-white">Form Cues</p>
-                        <ul className="mt-1.5 space-y-1 text-slate-600 dark:text-slate-300 list-disc pl-4">
-                          {ex.formCues.map((cue, idx) => (
-                            <li key={idx}>{cue}</li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="flex items-start gap-2 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3">
-                        <ShieldAlert className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                        <span>{ex.safetyNote}</span>
-                      </div>
-
-                      {(regression || progression) && (
-                        <div>
-                          <p className="font-semibold text-slate-900 dark:text-white">
-                            Progression Path
-                          </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                            {regression && (
-                              <>
-                                <span>Easier: {regression.name}</span>
-                                <ArrowRight className="w-3 h-3 text-slate-400" />
-                              </>
-                            )}
-                            <span className="font-semibold text-slate-900 dark:text-white">
-                              {ex.name}
-                            </span>
-                            {progression && (
-                              <>
-                                <ArrowRight className="w-3 h-3 text-slate-400" />
-                                <span className="text-orange-600 dark:text-orange-400 font-medium">
-                                  Next: {progression.name}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {ex.substitutes.length > 0 && (
-                        <div>
-                          <p className="font-semibold text-slate-900 dark:text-white">
-                            Same-Muscle Substitutes
-                          </p>
-                          <p className="text-slate-500 dark:text-slate-400 mt-1">
-                            {ex.substitutes.map((id) => getExerciseById(id).name).join(' · ')}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <span className="font-mono tabular-nums text-xs font-semibold text-[var(--accent)] shrink-0 pt-0.5">
+                    {ex.defaultSets}×{formatTargetLabel(ex.defaultTarget, ex.trackingType)}
+                  </span>
                 </div>
 
-                {/* Card Footer Actions */}
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <p className="text-xs text-[var(--text-secondary)] mt-1.5">
+                  <span className="font-semibold text-[var(--accent)]">
+                    {ex.primaryMuscles.join(', ')}
+                  </span>
+                  {ex.secondaryMuscles.length > 0 && (
+                    <span className="text-[var(--text-muted)]">
+                      {' '}
+                      · {ex.secondaryMuscles.join(', ')}
+                    </span>
+                  )}
+                </p>
+
+                {isExpanded && (
+                  <div className="mt-3.5 pt-3.5 border-t border-[var(--border)] space-y-3 text-xs">
+                    {/* Muscle Diagram with Muscle Names */}
+                    <MuscleDiagram
+                      primaryMuscles={ex.primaryMuscles}
+                      secondaryMuscles={ex.secondaryMuscles}
+                    />
+
+                    {/* How to perform correctly */}
+                    <div>
+                      <p className="font-semibold text-[var(--text-primary)]">
+                        How to Do It Correctly
+                      </p>
+                      <ul className="mt-1.5 space-y-1.5 text-[var(--text-secondary)] list-disc pl-4 leading-relaxed">
+                        {ex.formCues.map((cue, idx) => (
+                          <li key={idx}>{cue}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 p-3 text-[var(--text-secondary)]">
+                      <ShieldAlert className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
+                      <span>
+                        <strong className="text-[var(--text-primary)]">Safety:</strong>{' '}
+                        {ex.safetyNote}
+                      </span>
+                    </div>
+
+                    {(regression || progression) && (
+                      <div>
+                        <p className="font-semibold text-[var(--text-primary)]">
+                          Overload Progression Ladder
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[var(--text-secondary)]">
+                          {regression && (
+                            <>
+                              <span>Easier: {regression.name}</span>
+                              <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" />
+                            </>
+                          )}
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {ex.name}
+                          </span>
+                          {progression && (
+                            <>
+                              <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" />
+                              <span className="font-semibold text-[var(--accent)]">
+                                Harder: {progression.name}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-3.5 pt-3 border-t border-[var(--border)]">
                   {isAdding ? (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Add to which workout?
+                      <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                        Add to which split?
                       </p>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <div className="grid grid-cols-2 gap-2">
                         {TARGET_WORKOUT_OPTIONS.map((opt) => (
                           <button
                             key={opt.id}
                             type="button"
                             onClick={() => handleAdd(ex, opt.id, opt.label)}
-                            className="min-h-[38px] px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-orange-600 hover:text-white text-xs font-medium text-slate-800 dark:text-slate-200 transition-colors"
+                            className="btn-outline-accent min-h-[40px] px-3 rounded-xl text-xs font-semibold"
                           >
                             {opt.label}
                           </button>
@@ -300,25 +368,25 @@ export function LibraryView({ onAddExerciseToSplit }: LibraryViewProps) {
                       <button
                         type="button"
                         onClick={() => setAddingId(null)}
-                        className="w-full text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 pt-1"
+                        className="btn-outline-neutral w-full min-h-[38px] rounded-xl text-xs font-semibold"
                       >
                         Cancel
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => setExpandedId(isExpanded ? null : ex.id)}
-                        className="min-h-[40px] px-2 -ml-2 flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                        className="btn-outline-neutral min-h-[42px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1"
                       >
                         {isExpanded ? (
                           <>
-                            Hide Details <ChevronUp className="w-4 h-4" />
+                            Hide Diagram <ChevronUp className="w-3.5 h-3.5" />
                           </>
                         ) : (
                           <>
-                            Form &amp; Substitutes <ChevronDown className="w-4 h-4" />
+                            Muscles &amp; Form <ChevronDown className="w-3.5 h-3.5" />
                           </>
                         )}
                       </button>
@@ -326,7 +394,7 @@ export function LibraryView({ onAddExerciseToSplit }: LibraryViewProps) {
                       <button
                         type="button"
                         onClick={() => setAddingId(ex.id)}
-                        className="min-h-[40px] px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-orange-600 hover:text-white text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="btn-outline-accent min-h-[42px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         Add to Split
@@ -337,6 +405,195 @@ export function LibraryView({ onAddExerciseToSplit }: LibraryViewProps) {
               </article>
             );
           })}
+        </div>
+      )}
+
+      {/* Custom Exercise Creator Bottom Sheet */}
+      {showCreateSheet && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create custom exercise"
+        >
+          <form
+            onSubmit={handleCreateSubmit}
+            className="w-full max-w-[430px] bg-[var(--surface)] rounded-t-3xl border-t border-x border-[var(--border-strong)] p-5 pb-7 max-h-[88dvh] overflow-y-auto space-y-4"
+          >
+            <div className="w-10 h-1 bg-[var(--border-strong)] rounded-full mx-auto" />
+
+            <div className="flex items-start justify-between">
+              <div>
+                <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                  Add Custom Exercise
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Save your own home or band variation directly to Ballistic.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateSheet(false)}
+                aria-label="Close"
+                className="btn-outline-neutral min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
+                  Exercise Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={cName}
+                  onChange={(e) => setCName(e.target.value)}
+                  placeholder="e.g. Banded Chest Flyes"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--bg)] border border-[var(--border-strong)] text-sm text-[var(--text-primary)]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
+                    Primary Muscle
+                  </label>
+                  <select
+                    value={cPrimary}
+                    onChange={(e) => setCPrimary(e.target.value as MuscleGroup)}
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)]"
+                  >
+                    {MUSCLE_FILTERS.filter((m) => m !== 'All').map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
+                    Secondary Muscle
+                  </label>
+                  <select
+                    value={cSecondary}
+                    onChange={(e) => setCSecondary(e.target.value as MuscleGroup | '')}
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)]"
+                  >
+                    <option value="">None</option>
+                    {MUSCLE_FILTERS.filter((m) => m !== 'All').map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
+                    Equipment
+                  </label>
+                  <select
+                    value={cEquipment}
+                    onChange={(e) => setCEquipment(e.target.value as EquipmentType)}
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)]"
+                  >
+                    {EQUIPMENT_FILTERS.filter((e) => e !== 'All').map((eq) => (
+                      <option key={eq} value={eq}>
+                        {eq}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
+                    Track By
+                  </label>
+                  <select
+                    value={cTracking}
+                    onChange={(e) => setCTracking(e.target.value as TrackingType)}
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)]"
+                  >
+                    <option value="reps">Reps</option>
+                    <option value="seconds">Hold (Seconds)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
+                    Default Sets
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={8}
+                    value={cSets}
+                    onChange={(e) => setCSets(Number(e.target.value))}
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--bg)] border border-[var(--border-strong)] font-mono text-sm text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
+                    Default {cTracking === 'seconds' ? 'Seconds' : 'Reps'}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={cTarget}
+                    onChange={(e) => setCTarget(Number(e.target.value))}
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--bg)] border border-[var(--border-strong)] font-mono text-sm text-[var(--text-primary)]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
+                  How to Perform Correctly
+                </label>
+                <textarea
+                  rows={2}
+                  value={cHowTo}
+                  onChange={(e) => setCHowTo(e.target.value)}
+                  placeholder="Describe proper posture, range of motion, and tempo..."
+                  className="w-full p-3 rounded-xl bg-[var(--bg)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)]"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[var(--text-secondary)] block mb-1">
+                  Also Add To Split
+                </label>
+                <select
+                  value={cSplit}
+                  onChange={(e) => setCSplit(e.target.value as SplitId | 'abs' | '')}
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)]"
+                >
+                  <option value="">Library Only</option>
+                  {TARGET_WORKOUT_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="btn-outline-solid w-full min-h-[48px] rounded-xl font-semibold text-sm"
+            >
+              Save Exercise
+            </button>
+          </form>
         </div>
       )}
     </div>
