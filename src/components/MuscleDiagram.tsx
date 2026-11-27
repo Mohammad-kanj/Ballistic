@@ -11,10 +11,11 @@ export function MuscleDiagram({
   secondaryMuscles,
 }: MuscleDiagramProps) {
   const uid = useId().replace(/:/g, '');
-  const primaryGradId = `md-pri-${uid}`;
-  const secondaryGradId = `md-sec-${uid}`;
-  const baseGradId = `md-base-${uid}`;
-  const glowFilterId = `md-glow-${uid}`;
+  const bodyShadeId = `anat-body-${uid}`;
+  const muscleRestId = `anat-rest-${uid}`;
+  const primaryGradId = `anat-pri-${uid}`;
+  const secondaryGradId = `anat-sec-${uid}`;
+  const glowId = `anat-glow-${uid}`;
 
   const isPrimary = (m: MuscleGroup) => primaryMuscles.includes(m);
   const isSecondary = (m: MuscleGroup) => secondaryMuscles.includes(m);
@@ -22,26 +23,29 @@ export function MuscleDiagram({
   const fillFor = (m: MuscleGroup) => {
     if (isPrimary(m)) return `url(#${primaryGradId})`;
     if (isSecondary(m)) return `url(#${secondaryGradId})`;
-    return `url(#${baseGradId})`;
+    return `url(#${muscleRestId})`;
   };
 
   const strokeFor = (m: MuscleGroup) => {
     if (isPrimary(m)) return 'var(--accent)';
     if (isSecondary(m)) return 'var(--accent)';
-    return 'var(--muscle-stroke)';
+    return 'rgba(255,255,255,0.09)';
   };
 
   const strokeWidthFor = (m: MuscleGroup) => {
-    if (isPrimary(m)) return 1.35;
-    if (isSecondary(m)) return 1.05;
-    return 0.9;
+    if (isPrimary(m)) return 1.1;
+    if (isSecondary(m)) return 0.85;
+    return 0.65;
   };
 
   const filterFor = (m: MuscleGroup) =>
-    isPrimary(m) ? `url(#${glowFilterId})` : undefined;
+    isPrimary(m) ? `url(#${glowId})` : undefined;
+
+  const fiberOpacity = (m: MuscleGroup) =>
+    isPrimary(m) ? 0.55 : isSecondary(m) ? 0.35 : 0.22;
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-black/55 p-3.5">
+    <div className="rounded-2xl border border-[var(--border)] bg-black/60 p-3.5">
       {/* Header & Legend */}
       <div className="flex items-center justify-between gap-2 mb-3">
         <span className="text-[11px] font-semibold tracking-wide uppercase text-[var(--text-secondary)]">
@@ -50,17 +54,17 @@ export function MuscleDiagram({
         <div className="flex items-center gap-3 text-[10px] text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="w-2.5 h-2.5 rounded-sm inline-block"
+              className="w-2.5 h-2.5 rounded-full inline-block"
               style={{
                 backgroundColor: 'var(--accent)',
-                boxShadow: '0 0 6px var(--accent)',
+                boxShadow: '0 0 8px var(--accent)',
               }}
             />
             Primary
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="w-2.5 h-2.5 rounded-sm inline-block border border-[var(--accent)]"
+              className="w-2.5 h-2.5 rounded-full inline-block border border-[var(--accent)]"
               style={{ backgroundColor: 'var(--accent-secondary)' }}
             />
             Secondary
@@ -68,608 +72,599 @@ export function MuscleDiagram({
         </div>
       </div>
 
-      {/* High-Definition Front & Back Anatomical SVGs */}
+      {/* Organic, Sculpted Front & Back Figures */}
       <div className="grid grid-cols-2 gap-3 items-start">
         {/* ================= ANTERIOR (FRONT) ================= */}
-        <div className="flex flex-col items-center rounded-xl border border-[var(--border)]/70 bg-[var(--bg)]/60 py-3 px-2">
+        <div className="flex flex-col items-center rounded-xl border border-[var(--border)]/70 bg-gradient-to-b from-white/[0.03] to-black/60 py-3 px-1.5">
           <svg
-            viewBox="0 0 220 430"
-            className="w-full max-w-[152px] h-auto"
+            viewBox="0 0 220 440"
+            className="w-full max-w-[158px] h-auto"
             role="img"
             aria-label={`Front anatomy highlighting ${primaryMuscles.join(', ')}`}
           >
             <defs>
-              <linearGradient id={primaryGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="var(--accent)" stopOpacity="1" />
+              {/* Soft 3D studio-lit body silhouette base */}
+              <linearGradient id={bodyShadeId} x1="20%" y1="0%" x2="80%" y2="100%">
+                <stop offset="0%" stopColor="#1e2228" />
+                <stop offset="50%" stopColor="#12151a" />
+                <stop offset="100%" stopColor="#090b0e" />
+              </linearGradient>
+
+              {/* Sculpted resting muscle volume */}
+              <radialGradient id={muscleRestId} cx="35%" cy="28%" r="75%">
+                <stop offset="0%" stopColor="#2c323b" />
+                <stop offset="65%" stopColor="#1a1e24" />
+                <stop offset="100%" stopColor="#111419" />
+              </radialGradient>
+
+              {/* Lifelike volumetric Primary Muscle Highlight */}
+              <radialGradient id={primaryGradId} cx="32%" cy="25%" r="78%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+                <stop offset="22%" stopColor="var(--accent)" stopOpacity="1" />
                 <stop offset="100%" stopColor="var(--accent-strong)" stopOpacity="0.88" />
-              </linearGradient>
-              <linearGradient id={secondaryGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.46" />
-                <stop offset="100%" stopColor="var(--accent-strong)" stopOpacity="0.28" />
-              </linearGradient>
-              <linearGradient id={baseGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="var(--muscle-base)" />
-                <stop offset="100%" stopColor="var(--muscle-shade)" />
-              </linearGradient>
-              <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%">
+              </radialGradient>
+
+              {/* Subtle volumetric Secondary Muscle Tint */}
+              <radialGradient id={secondaryGradId} cx="35%" cy="30%" r="75%">
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.52" />
+                <stop offset="100%" stopColor="var(--accent-strong)" stopOpacity="0.22" />
+              </radialGradient>
+
+              <filter id={glowId} x="-30%" y="-30%" width="160%" height="160%">
                 <feDropShadow
                   dx="0"
                   dy="0"
-                  stdDeviation="2.6"
+                  stdDeviation="3"
                   floodColor="var(--accent)"
-                  floodOpacity="0.45"
+                  floodOpacity="0.52"
                 />
               </filter>
             </defs>
 
-            {/* Head & Jawline */}
+            {/* Continuous Athletic Human Front Body Silhouette */}
             <path
-              d="M93 26 C93 13 101 7 110 7 C119 7 127 13 127 26 C127 36 123 45 117 50 C114 52 106 52 103 50 C97 45 93 36 93 26 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="1"
+              d="M110 8 C120 8 128 16 127 29 C126 39 122 47 118 51 C119 57 121 62 126 65 C137 68 153 71 164 78 C174 84 178 96 177 113 C181 128 182 145 178 160 C183 176 186 196 185 215 C190 225 190 239 185 246 C181 250 175 247 173 239 C172 232 172 223 172 217 C165 201 161 183 158 166 C155 151 153 136 154 123 C152 135 150 156 146 181 C152 195 156 210 156 232 C157 259 152 287 146 312 C152 332 153 356 146 382 L143 402 C148 408 154 415 152 421 C149 425 135 425 128 421 C125 418 125 411 127 402 C123 379 120 354 122 325 C120 315 120 307 118 296 C115 274 113 251 110 229 C107 251 105 274 102 296 C100 307 100 315 98 325 C100 354 97 379 93 402 C95 411 95 418 92 421 C85 425 71 425 68 421 C66 415 72 408 77 402 L74 382 C67 356 68 332 74 312 C68 287 63 259 64 232 C64 210 68 195 74 181 C70 156 68 135 66 123 C67 136 65 151 62 166 C59 183 55 201 48 217 C48 223 48 232 47 239 C45 247 39 250 35 246 C30 239 30 225 35 215 C34 196 37 176 42 160 C38 145 39 128 43 113 C42 96 46 84 56 78 C67 71 83 68 94 65 C99 62 101 57 102 51 C98 47 94 39 93 29 C92 16 100 8 110 8 Z"
+              fill={`url(#${bodyShadeId})`}
+              stroke="rgba(255,255,255,0.14)"
+              strokeWidth="1.1"
             />
-            {/* Neck & Sternocleidomastoid */}
+
+            {/* Subtle Facial / Clavicle / Neck Tendon Contours */}
             <path
-              d="M101 50 L101 66 L110 71 L119 66 L119 50 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
+              d="M101 51 C103 58 106 65 110 70 C114 65 117 58 119 51"
+              fill="none"
+              stroke="rgba(255,255,255,0.12)"
               strokeWidth="0.9"
             />
             <path
-              d="M103 53 L109 68 M117 53 L111 68"
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.7"
-              opacity="0.6"
+              d="M73 74 C86 71 98 71 107 74 M147 74 C134 71 122 71 113 74"
+              fill="none"
+              stroke="rgba(255,255,255,0.16)"
+              strokeWidth="1"
+              strokeLinecap="round"
             />
 
-            {/* Upper Traps (Front Collar Ridge) */}
-            <path
-              d="M101 60 C91 65 80 68 70 72 C80 74 92 73 102 68 Z"
-              fill={fillFor('Back')}
-              stroke={strokeFor('Back')}
-              strokeWidth={strokeWidthFor('Back')}
-            />
-            <path
-              d="M119 60 C129 65 140 68 150 72 C140 74 128 73 118 68 Z"
-              fill={fillFor('Back')}
-              stroke={strokeFor('Back')}
-              strokeWidth={strokeWidthFor('Back')}
-            />
+            {/* Upper Trapezius Neck-Shoulder Slopes */}
+            <g filter={filterFor('Back')}>
+              <path
+                d="M101 58 C93 64 81 68 70 73 C81 73 93 72 102 68 C102 64 102 61 101 58 Z"
+                fill={fillFor('Back')}
+                stroke={strokeFor('Back')}
+                strokeWidth={strokeWidthFor('Back')}
+              />
+              <path
+                d="M119 58 C127 64 139 68 150 73 C139 73 127 72 118 68 C118 64 118 61 119 58 Z"
+                fill={fillFor('Back')}
+                stroke={strokeFor('Back')}
+                strokeWidth={strokeWidthFor('Back')}
+              />
+            </g>
 
-            {/* Anterior & Lateral Deltoids (Shoulders) */}
+            {/* Anterior & Lateral Deltoids (Rounded 3D Caps) */}
             <g filter={filterFor('Shoulders')}>
               <path
-                d="M71 72 C57 73 48 82 47 97 C47 107 52 115 59 118 C64 110 68 100 71 88 Z"
+                d="M70 74 C56 76 47 85 45 99 C44 109 49 117 57 121 C63 113 67 101 70 88 Z"
                 fill={fillFor('Shoulders')}
                 stroke={strokeFor('Shoulders')}
                 strokeWidth={strokeWidthFor('Shoulders')}
               />
               <path
-                d="M149 72 C163 73 172 82 173 97 C173 107 168 115 161 118 C156 110 152 100 149 88 Z"
+                d="M150 74 C164 76 173 85 175 99 C176 109 171 117 163 121 C157 113 153 101 150 88 Z"
                 fill={fillFor('Shoulders')}
                 stroke={strokeFor('Shoulders')}
                 strokeWidth={strokeWidthFor('Shoulders')}
               />
-              {/* Delt striation arcs */}
               <path
-                d="M55 83 Q61 95 57 109 M165 83 Q159 95 163 109"
-                stroke="var(--bg)"
-                strokeWidth="0.9"
-                fill="none"
-                opacity="0.45"
-              />
-            </g>
-
-            {/* Pectoralis Major (Sculpted Left & Right Chest) */}
-            <g filter={filterFor('Chest')}>
-              <path
-                d="M72 74 C84 71 97 72 108 77 L108 111 C96 115 80 113 71 104 C69 94 70 83 72 74 Z"
-                fill={fillFor('Chest')}
-                stroke={strokeFor('Chest')}
-                strokeWidth={strokeWidthFor('Chest')}
-              />
-              <path
-                d="M148 74 C136 71 123 72 112 77 L112 111 C124 115 140 113 149 104 C151 94 150 83 148 74 Z"
-                fill={fillFor('Chest')}
-                stroke={strokeFor('Chest')}
-                strokeWidth={strokeWidthFor('Chest')}
-              />
-              {/* Clavicular & sternal fiber cues */}
-              <path
-                d="M75 88 Q91 86 105 90 M74 99 Q91 101 105 103 M145 88 Q129 86 115 90 M146 99 Q129 101 115 103"
-                stroke="var(--bg)"
+                d="M52 86 C58 96 58 106 54 116 M60 80 C64 90 63 101 59 113 M168 86 C162 96 162 106 166 116 M160 80 C156 90 157 101 161 113"
+                stroke="#000"
                 strokeWidth="0.85"
                 fill="none"
-                opacity="0.38"
+                opacity={fiberOpacity('Shoulders')}
               />
             </g>
 
-            {/* Biceps Brachii (Long & Short Heads) */}
+            {/* ================= 4-SECTION ANATOMICAL CHEST (UP, MID, LOW, SIDES) ================= */}
+
+            {/* 1. UPPER CHEST (Clavicular Head) */}
+            <g filter={filterFor('Upper Chest')}>
+              <path
+                d="M72 76 C84 73 98 73 108 77 L108 88 C96 87 82 87 71 91 C70 85 70 80 72 76 Z"
+                fill={fillFor('Upper Chest')}
+                stroke={strokeFor('Upper Chest')}
+                strokeWidth={strokeWidthFor('Upper Chest')}
+              />
+              <path
+                d="M148 76 C136 73 122 73 112 77 L112 88 C124 87 138 87 149 91 C150 85 150 80 148 76 Z"
+                fill={fillFor('Upper Chest')}
+                stroke={strokeFor('Upper Chest')}
+                strokeWidth={strokeWidthFor('Upper Chest')}
+              />
+              <path
+                d="M76 82 Q91 80 105 83 M144 82 Q129 80 115 83"
+                stroke="#000"
+                strokeWidth="0.7"
+                fill="none"
+                opacity={fiberOpacity('Upper Chest')}
+              />
+            </g>
+
+            {/* 2. MID CHEST (Central Sternal Belly) */}
+            <g filter={filterFor('Mid Chest')}>
+              <path
+                d="M78 89 C89 87 99 87 108 88 L108 105 C98 106 88 106 79 103 C77 98 77 94 78 89 Z"
+                fill={fillFor('Mid Chest')}
+                stroke={strokeFor('Mid Chest')}
+                strokeWidth={strokeWidthFor('Mid Chest')}
+              />
+              <path
+                d="M142 89 C131 87 121 87 112 88 L112 105 C122 106 132 106 141 103 C143 98 143 94 142 89 Z"
+                fill={fillFor('Mid Chest')}
+                stroke={strokeFor('Mid Chest')}
+                strokeWidth={strokeWidthFor('Mid Chest')}
+              />
+              <path
+                d="M81 96 Q94 95 106 97 M139 96 Q126 95 114 97"
+                stroke="#000"
+                strokeWidth="0.7"
+                fill="none"
+                opacity={fiberOpacity('Mid Chest')}
+              />
+            </g>
+
+            {/* 3. OUTER CHEST (Lateral / Side Pectoral Sweep) */}
+            <g filter={filterFor('Outer Chest')}>
+              <path
+                d="M71 89 L79 89 C77 95 78 101 80 106 L74 111 C68 105 68 96 71 89 Z"
+                fill={fillFor('Outer Chest')}
+                stroke={strokeFor('Outer Chest')}
+                strokeWidth={strokeWidthFor('Outer Chest')}
+              />
+              <path
+                d="M149 89 L141 89 C143 95 142 101 140 106 L146 111 C152 105 152 96 149 89 Z"
+                fill={fillFor('Outer Chest')}
+                stroke={strokeFor('Outer Chest')}
+                strokeWidth={strokeWidthFor('Outer Chest')}
+              />
+            </g>
+
+            {/* 4. LOWER CHEST (Inferior Abdominal Ridge) */}
+            <g filter={filterFor('Lower Chest')}>
+              <path
+                d="M80 104 C90 106 99 106 108 105 L108 113 C96 117 83 116 74 110 Z"
+                fill={fillFor('Lower Chest')}
+                stroke={strokeFor('Lower Chest')}
+                strokeWidth={strokeWidthFor('Lower Chest')}
+              />
+              <path
+                d="M140 104 C130 106 121 106 112 105 L112 113 C124 117 137 116 146 110 Z"
+                fill={fillFor('Lower Chest')}
+                stroke={strokeFor('Lower Chest')}
+                strokeWidth={strokeWidthFor('Lower Chest')}
+              />
+            </g>
+
+            {/* Biceps Brachii (Curved Organic Muscle Bellies) */}
             <g filter={filterFor('Biceps')}>
               <path
-                d="M52 115 C45 129 44 146 47 161 L63 159 C67 146 67 129 63 116 Z"
+                d="M50 118 C43 130 42 147 46 162 C52 164 59 162 63 158 C67 145 67 129 63 117 C59 119 54 119 50 118 Z"
                 fill={fillFor('Biceps')}
                 stroke={strokeFor('Biceps')}
                 strokeWidth={strokeWidthFor('Biceps')}
               />
               <path
-                d="M168 115 C175 129 176 146 173 161 L157 159 C153 146 153 129 157 116 Z"
+                d="M170 118 C177 130 178 147 174 162 C168 164 161 162 157 158 C153 145 153 129 157 117 C161 119 166 119 170 118 Z"
                 fill={fillFor('Biceps')}
                 stroke={strokeFor('Biceps')}
                 strokeWidth={strokeWidthFor('Biceps')}
               />
+              {/* Short & long head split line */}
               <path
-                d="M55 122 C53 136 53 148 55 157 M165 122 C167 136 167 148 165 157"
-                stroke="var(--bg)"
+                d="M56 122 C53 135 53 148 56 159 M164 122 C167 135 167 148 164 159"
+                stroke="#000"
                 strokeWidth="0.9"
                 fill="none"
-                opacity="0.4"
+                opacity={fiberOpacity('Biceps')}
               />
             </g>
 
-            {/* Forearms (Brachioradialis & Flexors) */}
+            {/* Forearms (Sculpted Brachioradialis Taper) */}
             <g filter={filterFor('Forearms')}>
               <path
-                d="M46 164 C40 179 38 197 37 215 L49 216 C54 199 59 182 62 163 Z"
+                d="M46 163 C39 176 37 195 37 215 C41 217 45 217 48 215 C54 198 59 181 62 162 C57 164 51 164 46 163 Z"
                 fill={fillFor('Forearms')}
                 stroke={strokeFor('Forearms')}
                 strokeWidth={strokeWidthFor('Forearms')}
               />
               <path
-                d="M174 164 C180 179 182 197 183 215 L171 216 C166 199 161 182 158 163 Z"
+                d="M174 163 C181 176 183 195 183 215 C179 217 175 217 172 215 C166 198 161 181 158 162 C163 164 169 164 174 163 Z"
                 fill={fillFor('Forearms')}
                 stroke={strokeFor('Forearms')}
                 strokeWidth={strokeWidthFor('Forearms')}
               />
-              {/* Forearm flexor line */}
               <path
-                d="M51 171 L43 209 M169 171 L177 209"
-                stroke="var(--bg)"
+                d="M53 168 C48 184 45 198 43 212 M167 168 C172 184 175 198 177 212"
+                stroke="#000"
                 strokeWidth="0.8"
-                opacity="0.38"
+                fill="none"
+                opacity={fiberOpacity('Forearms')}
               />
             </g>
 
-            {/* Hands */}
-            <path
-              d="M36 218 C32 227 32 239 36 245 C40 247 45 244 47 236 L49 219 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
-            <path
-              d="M184 218 C188 227 188 239 184 245 C180 247 175 244 173 236 L171 219 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
-
-            {/* External Obliques & Serratus Ribs (Core) */}
+            {/* Core: Organic Sculpted 6-Pack Rectus Abdominis + External Obliques + Serratus */}
             <g filter={filterFor('Core')}>
+              {/* Left & Right Oblique Sweeps */}
               <path
-                d="M72 110 C70 132 72 158 77 183 L88 188 L88 117 Z"
-                fill={fillFor('Core')}
-                stroke={strokeFor('Core')}
-                strokeWidth={strokeWidthFor('Core')}
-              />
-              <path
-                d="M148 110 C150 132 148 158 143 183 L132 188 L132 117 Z"
-                fill={fillFor('Core')}
-                stroke={strokeFor('Core')}
-                strokeWidth={strokeWidthFor('Core')}
-              />
-              {/* Rectus Abdominis (6-Pack + Lower Abs) */}
-              {/* Upper Pair */}
-              <rect
-                x="91"
-                y="117"
-                width="17"
-                height="20"
-                rx="5"
-                fill={fillFor('Core')}
-                stroke={strokeFor('Core')}
-                strokeWidth={strokeWidthFor('Core')}
-              />
-              <rect
-                x="112"
-                y="117"
-                width="17"
-                height="20"
-                rx="5"
-                fill={fillFor('Core')}
-                stroke={strokeFor('Core')}
-                strokeWidth={strokeWidthFor('Core')}
-              />
-              {/* Mid Pair */}
-              <rect
-                x="91"
-                y="140"
-                width="17"
-                height="20"
-                rx="5"
-                fill={fillFor('Core')}
-                stroke={strokeFor('Core')}
-                strokeWidth={strokeWidthFor('Core')}
-              />
-              <rect
-                x="112"
-                y="140"
-                width="17"
-                height="20"
-                rx="5"
-                fill={fillFor('Core')}
-                stroke={strokeFor('Core')}
-                strokeWidth={strokeWidthFor('Core')}
-              />
-              {/* Lower Pair */}
-              <path
-                d="M91 163 H108 V192 C100 192 93 187 91 178 Z"
+                d="M73 114 C70 135 72 160 77 183 C81 187 86 191 91 193 C89 172 89 144 91 120 C84 119 78 117 73 114 Z"
                 fill={fillFor('Core')}
                 stroke={strokeFor('Core')}
                 strokeWidth={strokeWidthFor('Core')}
               />
               <path
-                d="M112 163 H129 V178 C127 187 120 192 112 192 Z"
+                d="M147 114 C150 135 148 160 143 183 C139 187 134 191 129 193 C131 172 131 144 129 120 C136 119 142 117 147 114 Z"
+                fill={fillFor('Core')}
+                stroke={strokeFor('Core')}
+                strokeWidth={strokeWidthFor('Core')}
+              />
+              {/* Serratus rib notches */}
+              <path
+                d="M75 124 L85 128 M75 134 L85 138 M145 124 L135 128 M145 134 L135 138"
+                stroke="#000"
+                strokeWidth="0.9"
+                opacity={fiberOpacity('Core')}
+              />
+
+              {/* Sculpted Curved Ab Bellies (Zero flat rectangles!) */}
+              {/* Upper pair */}
+              <path
+                d="M93 120 C97 117 104 117 108 120 C109 126 109 133 107 137 C102 139 96 138 92 135 C91 130 91 124 93 120 Z"
+                fill={fillFor('Core')}
+                stroke={strokeFor('Core')}
+                strokeWidth={strokeWidthFor('Core')}
+              />
+              <path
+                d="M127 120 C123 117 116 117 112 120 C111 126 111 133 113 137 C118 139 124 138 128 135 C129 130 129 124 127 120 Z"
+                fill={fillFor('Core')}
+                stroke={strokeFor('Core')}
+                strokeWidth={strokeWidthFor('Core')}
+              />
+              {/* Mid pair */}
+              <path
+                d="M92 141 C97 139 103 139 108 142 C109 148 109 155 107 160 C102 162 96 161 92 157 C91 151 91 146 92 141 Z"
+                fill={fillFor('Core')}
+                stroke={strokeFor('Core')}
+                strokeWidth={strokeWidthFor('Core')}
+              />
+              <path
+                d="M128 141 C123 139 117 139 112 142 C111 148 111 155 113 160 C118 162 124 161 128 157 C129 151 129 146 128 141 Z"
+                fill={fillFor('Core')}
+                stroke={strokeFor('Core')}
+                strokeWidth={strokeWidthFor('Core')}
+              />
+              {/* Lower tapered V-abs */}
+              <path
+                d="M93 164 C98 162 104 163 108 166 C109 176 108 189 107 198 C100 194 94 185 92 174 Z"
+                fill={fillFor('Core')}
+                stroke={strokeFor('Core')}
+                strokeWidth={strokeWidthFor('Core')}
+              />
+              <path
+                d="M127 164 C122 162 116 163 112 166 C111 176 112 189 113 198 C120 194 126 185 128 174 Z"
                 fill={fillFor('Core')}
                 stroke={strokeFor('Core')}
                 strokeWidth={strokeWidthFor('Core')}
               />
             </g>
 
-            {/* Pelvis / Hip Flexor Junction */}
-            <path
-              d="M76 187 L91 196 L110 212 L129 196 L144 187 L148 206 L110 220 L72 206 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
-
-            {/* Quadriceps (Vastus Lateralis, Rectus Femoris, Vastus Medialis VMO) */}
+            {/* Quadriceps (Organic Vastus Lateralis Sweep, Rectus Femoris, Teardrop VMO) */}
             <g filter={filterFor('Quads')}>
-              {/* Left Leg Quad Sweep */}
+              {/* Left Leg: Vastus Lateralis */}
               <path
-                d="M71 208 C63 236 65 273 74 307 L85 307 L84 218 Z"
+                d="M71 206 C62 232 64 268 74 303 C79 305 83 302 85 296 C82 269 82 241 85 217 C80 212 75 208 71 206 Z"
                 fill={fillFor('Quads')}
                 stroke={strokeFor('Quads')}
                 strokeWidth={strokeWidthFor('Quads')}
               />
+              {/* Left Leg: Rectus Femoris */}
               <path
-                d="M84 217 L100 222 C102 254 99 282 93 308 L83 308 C80 278 81 247 84 217 Z"
+                d="M86 216 C91 218 97 221 101 225 C102 252 99 281 92 304 C87 305 84 302 83 296 C81 268 82 240 86 216 Z"
                 fill={fillFor('Quads')}
                 stroke={strokeFor('Quads')}
                 strokeWidth={strokeWidthFor('Quads')}
               />
+              {/* Left Leg: Vastus Medialis (VMO Teardrop) */}
               <path
-                d="M100 224 L107 226 C108 256 104 287 96 307 L93 307 Z"
+                d="M102 227 C107 232 108 248 106 268 C104 284 101 297 96 305 C93 305 92 301 93 295 C97 274 101 251 102 227 Z"
                 fill={fillFor('Quads')}
                 stroke={strokeFor('Quads')}
                 strokeWidth={strokeWidthFor('Quads')}
               />
 
-              {/* Right Leg Quad Sweep */}
+              {/* Right Leg: Vastus Lateralis */}
               <path
-                d="M149 208 C157 236 155 273 146 307 L135 307 L136 218 Z"
+                d="M149 206 C158 232 156 268 146 303 C141 305 137 302 135 296 C138 269 138 241 135 217 C140 212 145 208 149 206 Z"
                 fill={fillFor('Quads')}
                 stroke={strokeFor('Quads')}
                 strokeWidth={strokeWidthFor('Quads')}
               />
+              {/* Right Leg: Rectus Femoris */}
               <path
-                d="M136 217 L120 222 C118 254 121 282 127 308 L137 308 C140 278 139 247 136 217 Z"
+                d="M134 216 C129 218 123 221 119 225 C118 252 121 281 128 304 C133 305 136 302 137 296 C139 268 138 240 134 216 Z"
                 fill={fillFor('Quads')}
                 stroke={strokeFor('Quads')}
                 strokeWidth={strokeWidthFor('Quads')}
               />
+              {/* Right Leg: Vastus Medialis (VMO Teardrop) */}
               <path
-                d="M120 224 L113 226 C112 256 116 287 124 307 L127 307 Z"
+                d="M118 227 C113 232 112 248 114 268 C116 284 119 297 124 305 C127 305 128 301 127 295 C123 274 119 251 118 227 Z"
                 fill={fillFor('Quads')}
                 stroke={strokeFor('Quads')}
                 strokeWidth={strokeWidthFor('Quads')}
               />
             </g>
 
-            {/* Kneecaps (Patellae) */}
-            <ellipse
-              cx="86"
-              cy="315"
-              rx="9"
-              ry="7"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
-            <ellipse
-              cx="134"
-              cy="315"
-              rx="9"
-              ry="7"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
+            {/* Sculpted Kneecap Shadows */}
+            <path
+              d="M78 314 C82 308 91 308 95 314 C91 321 82 321 78 314 Z M125 314 C129 308 138 308 142 314 C138 321 129 321 125 314 Z"
+              fill="rgba(0,0,0,0.28)"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth="0.8"
             />
 
             {/* Lower Legs (Tibialis Anterior & Calf Flare) */}
             <g filter={filterFor('Calves')}>
               <path
-                d="M75 324 C69 344 71 372 78 399 L93 399 C97 372 99 346 95 324 Z"
+                d="M75 326 C68 345 71 372 78 398 C83 400 89 400 93 397 C98 372 99 346 95 326 C89 329 81 329 75 326 Z"
                 fill={fillFor('Calves')}
                 stroke={strokeFor('Calves')}
                 strokeWidth={strokeWidthFor('Calves')}
               />
               <path
-                d="M145 324 C151 344 149 372 142 399 L127 399 C123 372 121 346 125 324 Z"
+                d="M145 326 C152 345 149 372 142 398 C137 400 131 400 127 397 C122 372 121 346 125 326 C131 329 139 329 145 326 Z"
                 fill={fillFor('Calves')}
                 stroke={strokeFor('Calves')}
                 strokeWidth={strokeWidthFor('Calves')}
               />
-              {/* Tibia crest line */}
               <path
-                d="M86 327 L85 395 M134 327 L135 395"
-                stroke="var(--bg)"
-                strokeWidth="0.9"
-                opacity="0.4"
+                d="M86 330 C85 352 84 374 85 395 M134 330 C135 352 136 374 135 395"
+                stroke="#000"
+                strokeWidth="0.85"
+                fill="none"
+                opacity={fiberOpacity('Calves')}
               />
             </g>
-
-            {/* Feet */}
-            <path
-              d="M78 401 L93 401 L95 415 C89 419 77 419 71 415 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
-            <path
-              d="M127 401 L142 401 L149 415 C143 419 131 419 125 415 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
           </svg>
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mt-2">
-            Anterior · Front
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mt-1.5">
+            Front
           </span>
         </div>
 
         {/* ================= POSTERIOR (BACK) ================= */}
-        <div className="flex flex-col items-center rounded-xl border border-[var(--border)]/70 bg-[var(--bg)]/60 py-3 px-2">
+        <div className="flex flex-col items-center rounded-xl border border-[var(--border)]/70 bg-gradient-to-b from-white/[0.03] to-black/60 py-3 px-1.5">
           <svg
-            viewBox="0 0 220 430"
-            className="w-full max-w-[152px] h-auto"
+            viewBox="0 0 220 440"
+            className="w-full max-w-[158px] h-auto"
             role="img"
             aria-label={`Back anatomy highlighting ${primaryMuscles.join(', ')}`}
           >
-            {/* Cranium (Back of Head) */}
+            {/* Continuous Athletic Human Back Body Silhouette */}
             <path
-              d="M93 26 C93 13 101 7 110 7 C119 7 127 13 127 26 C127 37 122 45 117 49 L103 49 C98 45 93 37 93 26 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="1"
-            />
-            {/* Cervical Neck */}
-            <path
-              d="M101 49 L101 64 L119 64 L119 49 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
+              d="M110 8 C120 8 128 16 127 29 C126 39 122 47 118 51 C119 57 121 62 126 65 C137 68 153 71 164 78 C174 84 178 96 177 113 C181 128 182 145 178 160 C183 176 186 196 185 215 C190 225 190 239 185 246 C181 250 175 247 173 239 C172 232 172 223 172 217 C165 201 161 183 158 166 C155 151 153 136 154 123 C152 135 150 156 146 181 C152 195 156 210 156 232 C157 259 152 287 146 312 C152 332 153 356 146 382 L143 402 C146 410 146 419 141 422 C135 424 129 422 127 416 L127 402 C123 379 120 354 122 325 C120 315 120 307 118 296 C115 274 113 251 110 229 C107 251 105 274 102 296 C100 307 100 315 98 325 C100 354 97 379 93 402 L93 416 C91 422 85 424 79 422 C74 419 74 410 77 402 L74 382 C67 356 68 332 74 312 C68 287 63 259 64 232 C64 210 68 195 74 181 C70 156 68 135 66 123 C67 136 65 151 62 166 C59 183 55 201 48 217 C48 223 48 232 47 239 C45 247 39 250 35 246 C30 239 30 225 35 215 C34 196 37 176 42 160 C38 145 39 128 43 113 C42 96 46 84 56 78 C67 71 83 68 94 65 C99 62 101 57 102 51 C98 47 94 39 93 29 C92 16 100 8 110 8 Z"
+              fill={`url(#${bodyShadeId})`}
+              stroke="rgba(255,255,255,0.14)"
+              strokeWidth="1.1"
             />
 
-            {/* Rear Deltoids */}
+            {/* Rear Deltoids (Sculpted Posterior Caps) */}
             <g filter={filterFor('Rear Delts')}>
               <path
-                d="M72 72 C57 73 48 82 47 97 C47 107 52 114 60 117 C67 108 71 96 74 83 Z"
+                d="M72 74 C57 76 47 85 45 99 C44 109 49 116 58 119 C65 110 71 97 74 84 Z"
                 fill={fillFor('Rear Delts')}
                 stroke={strokeFor('Rear Delts')}
                 strokeWidth={strokeWidthFor('Rear Delts')}
               />
               <path
-                d="M148 72 C163 73 172 82 173 97 C173 107 168 114 160 117 C153 108 149 96 146 83 Z"
+                d="M148 74 C163 76 173 85 175 99 C176 109 171 116 162 119 C155 110 149 97 146 84 Z"
                 fill={fillFor('Rear Delts')}
                 stroke={strokeFor('Rear Delts')}
                 strokeWidth={strokeWidthFor('Rear Delts')}
               />
               <path
-                d="M55 86 Q63 94 59 109 M165 86 Q157 94 161 109"
-                stroke="var(--bg)"
-                strokeWidth="0.9"
+                d="M54 88 C61 95 62 104 58 114 M166 88 C159 95 158 104 162 114"
+                stroke="#000"
+                strokeWidth="0.8"
                 fill="none"
-                opacity="0.4"
+                opacity={fiberOpacity('Rear Delts')}
               />
             </g>
 
-            {/* Back Musculature: Trapezius Diamond + Rhomboids + Lats + Erector Spinae */}
+            {/* Back Musculature: Organic Trapezius Hood, Infraspinatus, Sweeping Lat Wings & Erector Spinae */}
             <g filter={filterFor('Back')}>
-              {/* Trapezius Diamond (Upper, Mid, Lower) */}
+              {/* Trapezius Diamond Hood */}
               <path
-                d="M101 60 L119 60 L146 76 L133 104 L110 135 L87 104 L74 76 Z"
+                d="M101 57 C106 55 114 55 119 57 C126 65 137 70 146 76 C142 87 136 98 128 109 C121 120 115 131 110 140 C105 131 99 120 92 109 C84 98 78 87 74 76 C83 70 94 65 101 57 Z"
                 fill={fillFor('Back')}
                 stroke={strokeFor('Back')}
                 strokeWidth={strokeWidthFor('Back')}
               />
-              {/* Infraspinatus / Teres Major */}
+              {/* Infraspinatus & Teres Major */}
               <path
-                d="M73 83 L88 104 L76 116 L66 108 Z"
-                fill={fillFor('Back')}
-                stroke={strokeFor('Back')}
-                strokeWidth={strokeWidthFor('Back')}
-              />
-              <path
-                d="M147 83 L132 104 L144 116 L154 108 Z"
-                fill={fillFor('Back')}
-                stroke={strokeFor('Back')}
-                strokeWidth={strokeWidthFor('Back')}
-              />
-              {/* Sweeping Latissimus Dorsi (Lats V-Taper) */}
-              <path
-                d="M68 111 L87 106 L108 137 L107 168 L80 164 C73 145 69 127 68 111 Z"
+                d="M73 84 C79 92 85 100 90 108 C84 114 76 118 68 115 C66 105 69 94 73 84 Z"
                 fill={fillFor('Back')}
                 stroke={strokeFor('Back')}
                 strokeWidth={strokeWidthFor('Back')}
               />
               <path
-                d="M152 111 L133 106 L112 137 L113 168 L140 164 C147 145 151 127 152 111 Z"
+                d="M147 84 C141 92 135 100 130 108 C136 114 144 118 152 115 C154 105 151 94 147 84 Z"
                 fill={fillFor('Back')}
                 stroke={strokeFor('Back')}
                 strokeWidth={strokeWidthFor('Back')}
               />
-              {/* Lower Back / Erector Spinae */}
+              {/* Sweeping Latissimus Dorsi (V-Taper Wings) */}
               <path
-                d="M84 164 L108 168 L108 190 L86 186 Z"
+                d="M68 116 C77 118 85 115 91 109 C98 120 104 132 108 142 C108 154 108 164 107 171 C97 170 86 168 79 164 C72 148 68 131 68 116 Z"
                 fill={fillFor('Back')}
                 stroke={strokeFor('Back')}
                 strokeWidth={strokeWidthFor('Back')}
               />
               <path
-                d="M136 164 L112 168 L112 190 L134 186 Z"
+                d="M152 116 C143 118 135 115 129 109 C122 120 116 132 112 142 C112 154 112 164 113 171 C123 170 134 168 141 164 C148 148 152 131 152 116 Z"
                 fill={fillFor('Back')}
                 stroke={strokeFor('Back')}
                 strokeWidth={strokeWidthFor('Back')}
               />
-              {/* Spinal column line */}
-              <line
-                x1="110"
-                y1="62"
-                x2="110"
-                y2="190"
-                stroke="var(--bg)"
-                strokeWidth="1.2"
-                opacity="0.55"
+              {/* Lower Back / Erector Spinae Columns */}
+              <path
+                d="M82 166 C91 169 100 171 108 171 L108 190 C99 190 91 188 85 184 Z"
+                fill={fillFor('Back')}
+                stroke={strokeFor('Back')}
+                strokeWidth={strokeWidthFor('Back')}
+              />
+              <path
+                d="M138 166 C129 169 120 171 112 171 L112 190 C121 190 129 188 135 184 Z"
+                fill={fillFor('Back')}
+                stroke={strokeFor('Back')}
+                strokeWidth={strokeWidthFor('Back')}
+              />
+              {/* Spinal furrow + lat fiber sweeps */}
+              <path
+                d="M110 60 L110 190 M76 126 Q90 136 104 152 M144 126 Q130 136 116 152"
+                stroke="#000"
+                strokeWidth="0.95"
+                fill="none"
+                opacity={fiberOpacity('Back')}
               />
             </g>
 
-            {/* Triceps (Lateral & Long Heads Horseshoe) */}
+            {/* Triceps (Sculpted Horseshoe Lateral & Long Heads) */}
             <g filter={filterFor('Triceps')}>
               <path
-                d="M52 116 C45 129 44 146 47 161 L63 159 C67 145 66 128 62 116 Z"
+                d="M50 118 C43 130 42 147 46 162 C52 164 59 162 63 158 C67 145 67 129 63 117 C59 119 54 119 50 118 Z"
                 fill={fillFor('Triceps')}
                 stroke={strokeFor('Triceps')}
                 strokeWidth={strokeWidthFor('Triceps')}
               />
               <path
-                d="M168 116 C175 129 176 146 173 161 L157 159 C153 145 154 128 158 116 Z"
+                d="M170 118 C177 130 178 147 174 162 C168 164 161 162 157 158 C153 145 153 129 157 117 C161 119 166 119 170 118 Z"
                 fill={fillFor('Triceps')}
                 stroke={strokeFor('Triceps')}
                 strokeWidth={strokeWidthFor('Triceps')}
               />
-              {/* Horseshoe tendon contour */}
+              {/* Horseshoe tendon arc */}
               <path
-                d="M50 132 Q55 147 61 134 M170 132 Q165 147 159 134"
-                stroke="var(--bg)"
+                d="M49 131 C53 148 58 148 61 131 M171 131 C167 148 162 148 159 131"
+                stroke="#000"
                 strokeWidth="1"
                 fill="none"
-                opacity="0.48"
+                opacity={fiberOpacity('Triceps')}
               />
             </g>
 
             {/* Forearm Extensors (Back) */}
             <g filter={filterFor('Forearms')}>
               <path
-                d="M46 164 C40 179 38 197 37 215 L49 216 C54 199 59 182 62 163 Z"
+                d="M46 163 C39 176 37 195 37 215 C41 217 45 217 48 215 C54 198 59 181 62 162 C57 164 51 164 46 163 Z"
                 fill={fillFor('Forearms')}
                 stroke={strokeFor('Forearms')}
                 strokeWidth={strokeWidthFor('Forearms')}
               />
               <path
-                d="M174 164 C180 179 182 197 183 215 L171 216 C166 199 161 182 158 163 Z"
+                d="M174 163 C181 176 183 195 183 215 C179 217 175 217 172 215 C166 198 161 181 158 162 C163 164 169 164 174 163 Z"
                 fill={fillFor('Forearms')}
                 stroke={strokeFor('Forearms')}
                 strokeWidth={strokeWidthFor('Forearms')}
               />
             </g>
 
-            {/* Hands */}
-            <path
-              d="M36 218 C32 227 32 239 36 245 C40 247 45 244 47 236 L49 219 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
-            <path
-              d="M184 218 C188 227 188 239 184 245 C180 247 175 244 173 236 L171 219 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
-
-            {/* Gluteus Medius & Maximus */}
+            {/* Gluteus Medius & Maximus (Sculpted Organic Curves) */}
             <g filter={filterFor('Glutes')}>
               <path
-                d="M78 186 L108 191 L108 237 C91 241 75 233 70 218 C69 205 72 194 78 186 Z"
+                d="M78 184 C88 188 99 190 108 192 C109 208 109 224 107 236 C91 242 74 235 69 219 C67 205 71 193 78 184 Z"
                 fill={fillFor('Glutes')}
                 stroke={strokeFor('Glutes')}
                 strokeWidth={strokeWidthFor('Glutes')}
               />
               <path
-                d="M142 186 L112 191 L112 237 C129 241 145 233 150 218 C151 205 148 194 142 186 Z"
+                d="M142 184 C132 188 121 190 112 192 C111 208 111 224 113 236 C129 242 146 235 151 219 C153 205 149 193 142 184 Z"
                 fill={fillFor('Glutes')}
                 stroke={strokeFor('Glutes')}
                 strokeWidth={strokeWidthFor('Glutes')}
               />
-              {/* Glute medius curve */}
               <path
-                d="M76 202 Q90 205 104 203 M144 202 Q130 205 116 203"
-                stroke="var(--bg)"
+                d="M74 203 C86 208 97 209 106 205 M146 203 C134 208 123 209 114 205"
+                stroke="#000"
                 strokeWidth="0.85"
                 fill="none"
-                opacity="0.38"
+                opacity={fiberOpacity('Glutes')}
               />
             </g>
 
-            {/* Hamstrings (Biceps Femoris & Semitendinosus) */}
+            {/* Hamstrings (Long Sculpted Biceps Femoris & Semitendinosus Bellies) */}
             <g filter={filterFor('Hamstrings')}>
-              {/* Left Hamstring */}
+              {/* Left Leg */}
               <path
-                d="M71 232 C66 258 69 286 76 312 L90 312 L91 239 Z"
+                d="M71 232 C66 257 69 286 76 310 C82 312 87 309 89 304 C91 281 91 258 91 238 C83 238 76 236 71 232 Z"
                 fill={fillFor('Hamstrings')}
                 stroke={strokeFor('Hamstrings')}
                 strokeWidth={strokeWidthFor('Hamstrings')}
               />
               <path
-                d="M91 240 L107 239 C106 266 102 291 96 312 L89 312 Z"
+                d="M91 238 C97 239 103 238 107 236 C106 264 103 289 96 310 C92 311 89 308 89 303 C91 281 91 260 91 238 Z"
                 fill={fillFor('Hamstrings')}
                 stroke={strokeFor('Hamstrings')}
                 strokeWidth={strokeWidthFor('Hamstrings')}
               />
-              {/* Right Hamstring */}
+              {/* Right Leg */}
               <path
-                d="M149 232 C154 258 151 286 144 312 L130 312 L129 239 Z"
+                d="M149 232 C154 257 151 286 144 310 C138 312 133 309 131 304 C129 281 129 258 129 238 C137 238 144 236 149 232 Z"
                 fill={fillFor('Hamstrings')}
                 stroke={strokeFor('Hamstrings')}
                 strokeWidth={strokeWidthFor('Hamstrings')}
               />
               <path
-                d="M129 240 L113 239 C114 266 118 291 124 312 L131 312 Z"
+                d="M129 238 C123 239 117 238 113 236 C114 264 117 289 124 310 C128 311 131 308 131 303 C129 281 129 260 129 238 Z"
                 fill={fillFor('Hamstrings')}
                 stroke={strokeFor('Hamstrings')}
                 strokeWidth={strokeWidthFor('Hamstrings')}
               />
             </g>
 
-            {/* Popliteal Back-of-Knee Crease */}
-            <path
-              d="M77 314 H96 M124 314 H143"
-              stroke="var(--muscle-stroke)"
-              strokeWidth="1.2"
-              opacity="0.7"
-            />
-
-            {/* Calves (Gastrocnemius Medial & Lateral Heads + Achilles) */}
+            {/* Calves (Diamond Gastrocnemius Medial & Lateral Heads + Tapered Achilles) */}
             <g filter={filterFor('Calves')}>
               {/* Left Calf */}
               <path
-                d="M75 320 C67 339 69 362 77 374 L86 368 L86 320 Z"
+                d="M75 322 C67 341 69 362 77 374 C81 372 84 369 86 365 L86 322 C82 323 78 323 75 322 Z"
                 fill={fillFor('Calves')}
                 stroke={strokeFor('Calves')}
                 strokeWidth={strokeWidthFor('Calves')}
               />
               <path
-                d="M86 320 L97 320 C102 339 99 360 93 374 L86 368 Z"
+                d="M86 322 C90 323 94 323 97 322 C102 340 100 361 93 374 C89 372 87 369 86 365 Z"
                 fill={fillFor('Calves')}
                 stroke={strokeFor('Calves')}
                 strokeWidth={strokeWidthFor('Calves')}
               />
-              {/* Left Soleus / Achilles Taper */}
               <path
-                d="M78 372 L86 368 L93 372 L91 401 L80 401 Z"
+                d="M78 372 C82 370 84 368 86 365 C88 368 90 370 93 372 C92 383 91 393 90 401 L81 401 C80 393 79 383 78 372 Z"
                 fill={fillFor('Calves')}
                 stroke={strokeFor('Calves')}
                 strokeWidth={strokeWidthFor('Calves')}
@@ -677,42 +672,27 @@ export function MuscleDiagram({
 
               {/* Right Calf */}
               <path
-                d="M145 320 C153 339 151 362 143 374 L134 368 L134 320 Z"
+                d="M145 322 C153 341 151 362 143 374 C139 372 136 369 134 365 L134 322 C138 323 142 323 145 322 Z"
                 fill={fillFor('Calves')}
                 stroke={strokeFor('Calves')}
                 strokeWidth={strokeWidthFor('Calves')}
               />
               <path
-                d="M134 320 L123 320 C118 339 121 360 127 374 L134 368 Z"
+                d="M134 322 C130 323 126 323 123 322 C118 340 120 361 127 374 C131 372 133 369 134 365 Z"
                 fill={fillFor('Calves')}
                 stroke={strokeFor('Calves')}
                 strokeWidth={strokeWidthFor('Calves')}
               />
-              {/* Right Soleus / Achilles Taper */}
               <path
-                d="M142 372 L134 368 L127 372 L129 401 L140 401 Z"
+                d="M142 372 C138 370 136 368 134 365 C132 368 130 370 127 372 C128 383 129 393 130 401 L139 401 C140 393 141 383 142 372 Z"
                 fill={fillFor('Calves')}
                 stroke={strokeFor('Calves')}
                 strokeWidth={strokeWidthFor('Calves')}
               />
             </g>
-
-            {/* Heels */}
-            <path
-              d="M79 402 L92 402 L93 416 C88 419 82 419 78 416 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
-            <path
-              d="M128 402 L141 402 L142 416 C138 419 132 419 127 416 Z"
-              fill={`url(#${baseGradId})`}
-              stroke="var(--muscle-stroke)"
-              strokeWidth="0.9"
-            />
           </svg>
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mt-2">
-            Posterior · Back
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mt-1.5">
+            Back
           </span>
         </div>
       </div>
@@ -720,7 +700,7 @@ export function MuscleDiagram({
       {/* Explicit Muscle Names Readout */}
       <div className="mt-3 pt-2.5 border-t border-[var(--border)] space-y-1 text-xs">
         <p className="text-[var(--text-primary)]">
-          <span className="font-semibold text-[var(--accent)]">Primary Muscles:</span>{' '}
+          <span className="font-semibold text-[var(--accent)]">Primary:</span>{' '}
           {primaryMuscles.join(', ')}
         </p>
         {secondaryMuscles.length > 0 && (

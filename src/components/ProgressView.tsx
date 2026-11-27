@@ -1,5 +1,4 @@
 import {
-  Award,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -30,7 +29,10 @@ interface ProgressViewProps {
 }
 
 const ALL_MUSCLES: MuscleGroup[] = [
-  'Chest',
+  'Upper Chest',
+  'Mid Chest',
+  'Lower Chest',
+  'Outer Chest',
   'Back',
   'Shoulders',
   'Rear Delts',
@@ -55,9 +57,6 @@ export function ProgressView({
 
   const stats = useMemo(() => {
     const thisWeekWorkouts = history.filter((w) => w.dateISO >= weekStart);
-    const completedSplitsThisWeek = new Set<SplitId>(
-      thisWeekWorkouts.map((w) => w.splitId)
-    );
     const totalReps = history.reduce((sum, w) => sum + w.totalReps, 0);
     const totalHoldSeconds = history.reduce((sum, w) => sum + w.totalHoldSeconds, 0);
     const totalSets = history.reduce((sum, w) => sum + w.totalSets, 0);
@@ -134,7 +133,6 @@ export function ProgressView({
 
     return {
       thisWeekCount: thisWeekWorkouts.length,
-      completedSplitsThisWeek,
       totalReps,
       totalHoldSeconds,
       totalSets,
@@ -210,47 +208,9 @@ export function ProgressView({
         </div>
       </section>
 
-      {/* Weekly 4-Day Split Checklist */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-            This Week’s Split
-          </h2>
-          <span className="font-mono tabular-nums text-xs font-semibold text-[var(--accent)]">
-            {stats.completedSplitsThisWeek.size} / 4
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          {SPLIT_ORDER.map((sid) => {
-            const tpl = templates[sid];
-            const done = stats.completedSplitsThisWeek.has(sid);
-            return (
-              <button
-                key={sid}
-                type="button"
-                onClick={() => onStartSplit(sid)}
-                className={`min-h-[56px] p-3 rounded-xl text-left flex items-center justify-between ${
-                  done ? 'btn-outline-solid' : 'btn-outline-neutral'
-                }`}
-              >
-                <div>
-                  <p className="font-display text-sm font-bold">{tpl.shortName}</p>
-                  <p className="text-[11px] opacity-80">
-                    {done ? 'Completed' : 'Tap to train'}
-                  </p>
-                </div>
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
       {/* Personal Bests */}
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Award className="w-4 h-4 text-[var(--accent)]" />
+        <div className="mb-3">
           <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
             Exercise Records
           </h2>

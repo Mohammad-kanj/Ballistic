@@ -1,8 +1,8 @@
 import {
-  BookOpen,
   Dumbbell,
   HeartPulse,
-  SlidersHorizontal,
+  LayoutGrid,
+  Settings,
   TrendingUp,
 } from 'lucide-react';
 import { NavTab } from '../types/fitness';
@@ -15,9 +15,9 @@ interface BottomNavProps {
 const TABS: { id: NavTab; label: string; icon: typeof Dumbbell }[] = [
   { id: 'today', label: 'Today', icon: Dumbbell },
   { id: 'stretch', label: 'Stretch', icon: HeartPulse },
-  { id: 'library', label: 'Library', icon: BookOpen },
+  { id: 'library', label: 'Library', icon: LayoutGrid },
   { id: 'progress', label: 'Progress', icon: TrendingUp },
-  { id: 'settings', label: 'Settings', icon: SlidersHorizontal },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {

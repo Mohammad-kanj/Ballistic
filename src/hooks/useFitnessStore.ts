@@ -33,10 +33,12 @@ import {
   CompletedExerciseLog,
   CompletedWorkout,
   FitnessStoreData,
+  MuscleGroup,
   PlannedExercise,
   SplitId,
   ThemeId,
   WeightEntry,
+  WorkoutTemplate,
 } from '../types/fitness';
 import { calculateBMI, getTodayISO } from '../utils/format';
 
@@ -53,6 +55,76 @@ const THEME_META_COLORS: Record<ThemeId, string> = {
 
 function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
+}
+
+function normalizeMuscleGroup(m: string): MuscleGroup {
+  if (m === 'Chest') return 'Mid Chest';
+  return m as MuscleGroup;
+}
+
+function sanitizePlanned(item: PlannedExercise): PlannedExercise {
+  const ex = getExerciseById(item.exerciseId);
+  const maxTarget = ex.trackingType === 'seconds' ? 180 : 30;
+  return {
+    ...item,
+    sets: clamp(Number(item.sets) || ex.defaultSets, 1, 8),
+    target: clamp(Number(item.target) || ex.defaultTarget, 1, maxTarget),
+    restSeconds: clamp(Number(item.restSeconds) || ex.defaultRestSeconds, 30, 180),
+    bandTension: ex.supportsBand ? item.bandTension : undefined,
+  };
+}
+
+function toFirestorePlanned(item: PlannedExercise): Record<string, unknown> {
+  const clean = sanitizePlanned(item);
+  const out: Record<string, unknown> = {
+    uid: clean.uid,
+    exerciseId: clean.exerciseId,
+    sets: clean.sets,
+    target: clean.target,
+    restSeconds: clean.restSeconds,
+  };
+  if (clean.bandTension) out.bandTension = clean.bandTension;
+  if (clean.note) out.note = clean.note;
+  return out;
+}
+
+function fromFirestorePlanned(raw: unknown): PlannedExercise | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.uid !== 'string' || typeof obj.exerciseId !== 'string') return null;
+  return sanitizePlanned({
+    uid: obj.uid,
+    exerciseId: obj.exerciseId,
+    sets: Number(obj.sets ?? 3),
+    target: Number(obj.target ?? 10),
+    restSeconds: Number(obj.restSeconds ?? 90),
+    bandTension: typeof obj.bandTension === 'string' ? obj.bandTension : undefined,
+    note: typeof obj.note === 'string' ? obj.note : undefined,
+  });
+}
+
+function toFirestoreExerciseLog(ex: CompletedExerciseLog): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    exerciseId: ex.exerciseId,
+    exerciseName: ex.exerciseName,
+    trackingType: ex.trackingType,
+    primaryMuscles: ex.primaryMuscles,
+    setsCompleted: ex.setsCompleted,
+    totalVolume: ex.totalVolume,
+    bestSet: ex.bestSet,
+  };
+  if (ex.bandTension) out.bandTension = ex.bandTension;
+  return out;
+}
+
+function normalizeWorkoutHistory(items: CompletedWorkout[]): CompletedWorkout[] {
+  return items.map((wk) => ({
+    ...wk,
+    exercises: (wk.exercises ?? []).map((ex) => ({
+      ...ex,
+      primaryMuscles: (ex.primaryMuscles ?? []).map((m) => normalizeMuscleGroup(String(m))),
+    })),
+  }));
 }
 
 function createInitialData(): FitnessStoreData {
@@ -86,18 +158,6 @@ function createInitialData(): FitnessStoreData {
   };
 }
 
-function sanitizePlanned(item: PlannedExercise): PlannedExercise {
-  const ex = getExerciseById(item.exerciseId);
-  const maxTarget = ex.trackingType === 'seconds' ? 180 : 30;
-  return {
-    ...item,
-    sets: clamp(item.sets, 1, 8),
-    target: clamp(item.target, 1, maxTarget),
-    restSeconds: clamp(item.restSeconds, 30, 180),
-    bandTension: ex.supportsBand ? item.bandTension : undefined,
-  };
-}
-
 function loadStore(): FitnessStoreData {
   if (typeof window === 'undefined') return createInitialData();
   try {
@@ -109,7 +169,10 @@ function loadStore(): FitnessStoreData {
       ? (parsed.theme as ThemeId)
       : fallback.theme;
 
-    const sanitizeTemplate = (tpl?: FitnessStoreData['templates'][SplitId], fb?: FitnessStoreData['templates'][SplitId]) => {
+    const sanitizeTemplate = (
+      tpl?: WorkoutTemplate,
+      fb?: WorkoutTemplate
+    ): WorkoutTemplate => {
       const base = tpl ?? fb!;
       return {
         ...fb!,
@@ -141,7 +204,7 @@ function loadStore(): FitnessStoreData {
       ),
       weeklySchedule: { ...fallback.weeklySchedule, ...(parsed.weeklySchedule ?? {}) },
       weightHistory: parsed.weightHistory ?? fallback.weightHistory,
-      history: parsed.history ?? [],
+      history: normalizeWorkoutHistory(parsed.history ?? []),
       stretchCompletedDates: parsed.stretchCompletedDates ?? [],
     };
   } catch {
@@ -179,6 +242,7 @@ export function useFitnessStore() {
 
   const dataRef = useRef(data);
   dataRef.current = data;
+  const backfilledUsersRef = useRef<Set<string>>(new Set());
 
   // Persist locally on every update
   useEffect(() => {
@@ -198,7 +262,7 @@ export function useFitnessStore() {
     }
   }, [data.theme]);
 
-  // Ensure Firestore user profile document exists before writing logs or updates
+  // Ensure Firestore user profile document exists before writing logs or settings
   const ensureCloudUserProfile = useCallback(async (u: User) => {
     const profilePath = `users/${u.uid}`;
     const userRef = doc(db, 'users', u.uid);
@@ -225,29 +289,154 @@ export function useFitnessStore() {
     }
   }, []);
 
-  // Listen to Firebase Auth state & sync UserProfile + WeightLogs from Firestore
+  const syncProfileFieldsToCloud = useCallback(
+    async (fields: Record<string, unknown>) => {
+      const currentUser = auth.currentUser;
+      if (!currentUser) return;
+      const path = `users/${currentUser.uid}`;
+      try {
+        await ensureCloudUserProfile(currentUser);
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+          ...fields,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+    },
+    [ensureCloudUserProfile]
+  );
+
+  const syncRoutineSettingsToCloud = useCallback(
+    async (
+      templates: Record<SplitId, WorkoutTemplate>,
+      absFinisher: PlannedExercise[],
+      targetUser?: User
+    ) => {
+      const currentUser = targetUser ?? auth.currentUser;
+      if (!currentUser) return;
+      const path = `users/${currentUser.uid}/settings/routine`;
+      try {
+        await ensureCloudUserProfile(currentUser);
+        const routineRef = doc(db, 'users', currentUser.uid, 'settings', 'routine');
+        const payload = {
+          pushExercises: templates.push.exercises.slice(0, 20).map(toFirestorePlanned),
+          pullExercises: templates.pull.exercises.slice(0, 20).map(toFirestorePlanned),
+          legsExercises: templates.legs.exercises.slice(0, 20).map(toFirestorePlanned),
+          upperExercises: templates.upper.exercises.slice(0, 20).map(toFirestorePlanned),
+          absFinisher: absFinisher.slice(0, 12).map(toFirestorePlanned),
+          updatedAt: serverTimestamp(),
+        };
+        const snap = await getDoc(routineRef);
+        if (snap.exists()) {
+          await updateDoc(routineRef, payload);
+        } else {
+          await setDoc(routineRef, {
+            ownerId: currentUser.uid,
+            ...payload,
+          });
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, path);
+      }
+    },
+    [ensureCloudUserProfile]
+  );
+
+  const saveWorkoutLogToCloud = useCallback(
+    async (workout: CompletedWorkout, targetUser?: User) => {
+      const currentUser = targetUser ?? auth.currentUser;
+      if (!currentUser || workout.exercises.length === 0) return;
+      const path = `users/${currentUser.uid}/workoutLogs/${workout.id}`;
+      try {
+        await ensureCloudUserProfile(currentUser);
+        const ref = doc(db, 'users', currentUser.uid, 'workoutLogs', workout.id);
+        const snap = await getDoc(ref);
+        if (snap.exists()) return;
+        await setDoc(ref, {
+          ownerId: currentUser.uid,
+          splitId: workout.splitId,
+          splitName: workout.splitName.slice(0, 64),
+          dateISO: workout.dateISO,
+          completedAt: workout.completedAt,
+          includedAbs: Boolean(workout.includedAbs),
+          warmupDone: Boolean(workout.warmupDone),
+          cooldownDone: Boolean(workout.cooldownDone),
+          totalSets: clamp(workout.totalSets, 1, 200),
+          totalReps: clamp(workout.totalReps, 0, 5000),
+          totalHoldSeconds: clamp(workout.totalHoldSeconds, 0, 10000),
+          exercises: workout.exercises.slice(0, 25).map(toFirestoreExerciseLog),
+          createdAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, path);
+      }
+    },
+    [ensureCloudUserProfile]
+  );
+
+  const saveStretchLogToCloud = useCallback(
+    async (dateISO: string, targetUser?: User) => {
+      const currentUser = targetUser ?? auth.currentUser;
+      if (!currentUser || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return;
+      const path = `users/${currentUser.uid}/stretchLogs/${dateISO}`;
+      try {
+        await ensureCloudUserProfile(currentUser);
+        const ref = doc(db, 'users', currentUser.uid, 'stretchLogs', dateISO);
+        const snap = await getDoc(ref);
+        if (snap.exists()) return;
+        await setDoc(ref, {
+          ownerId: currentUser.uid,
+          dateISO,
+          createdAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, path);
+      }
+    },
+    [ensureCloudUserProfile]
+  );
+
+  // Listen to Firebase Auth state & sync Profile, WeightLogs, WorkoutLogs, StretchLogs, and Routine Settings
   useEffect(() => {
     let unsubProfile: (() => void) | null = null;
-    let unsubLogs: (() => void) | null = null;
+    let unsubWeightLogs: (() => void) | null = null;
+    let unsubWorkoutLogs: (() => void) | null = null;
+    let unsubStretchLogs: (() => void) | null = null;
+    let unsubRoutine: (() => void) | null = null;
+
+    const cleanupListeners = () => {
+      unsubProfile?.();
+      unsubWeightLogs?.();
+      unsubWorkoutLogs?.();
+      unsubStretchLogs?.();
+      unsubRoutine?.();
+      unsubProfile = null;
+      unsubWeightLogs = null;
+      unsubWorkoutLogs = null;
+      unsubStretchLogs = null;
+      unsubRoutine = null;
+    };
 
     const unsubAuth = onAuthStateChanged(auth, (nextUser) => {
-      unsubProfile?.();
-      unsubLogs?.();
-      unsubProfile = null;
-      unsubLogs = null;
+      cleanupListeners();
 
       setUser(nextUser);
       setAuthLoading(false);
 
       if (!nextUser) return;
 
-      const userPath = `users/${nextUser.uid}`;
-      const logsPath = `users/${nextUser.uid}/weightLogs`;
+      const uid = nextUser.uid;
+      const userPath = `users/${uid}`;
+      const weightLogsPath = `users/${uid}/weightLogs`;
+      const workoutLogsPath = `users/${uid}/workoutLogs`;
+      const stretchLogsPath = `users/${uid}/stretchLogs`;
+      const routinePath = `users/${uid}/settings/routine`;
 
       void ensureCloudUserProfile(nextUser).then(() => {
-        // Real-time listener for user profile (Age, Height, Weight, Units, Theme)
+        // 1. Real-time listener for user profile (Age, Height, Weight, Units, Theme)
         unsubProfile = onSnapshot(
-          doc(db, 'users', nextUser.uid),
+          doc(db, 'users', uid),
           (snap) => {
             if (!snap.exists()) return;
             const d = snap.data();
@@ -279,14 +468,13 @@ export function useFitnessStore() {
           }
         );
 
-        // Real-time listener for weight + BMI logs (scoped with ownerId filter matching firestore.rules)
-        const logsQuery = query(
-          collection(db, 'users', nextUser.uid, 'weightLogs'),
-          where('ownerId', '==', nextUser.uid)
+        // 2. Real-time listener for weight + BMI logs
+        const weightQuery = query(
+          collection(db, 'users', uid, 'weightLogs'),
+          where('ownerId', '==', uid)
         );
-
-        unsubLogs = onSnapshot(
-          logsQuery,
+        unsubWeightLogs = onSnapshot(
+          weightQuery,
           (snap) => {
             const entries: WeightEntry[] = snap.docs
               .map((docSnap) => {
@@ -298,7 +486,7 @@ export function useFitnessStore() {
                   bmi: typeof raw.bmi === 'number' ? raw.bmi : undefined,
                 };
               })
-              .sort((a, b) => b.id.localeCompare(a.id));
+              .sort((a, b) => b.dateISO.localeCompare(a.dateISO) || b.id.localeCompare(a.id));
 
             if (entries.length > 0) {
               setData((prev) => ({
@@ -308,7 +496,152 @@ export function useFitnessStore() {
             }
           },
           (error) => {
-            handleFirestoreError(error, OperationType.LIST, logsPath);
+            handleFirestoreError(error, OperationType.LIST, weightLogsPath);
+          }
+        );
+
+        // 3. Real-time listener for workout progression logs
+        const workoutQuery = query(
+          collection(db, 'users', uid, 'workoutLogs'),
+          where('ownerId', '==', uid)
+        );
+        unsubWorkoutLogs = onSnapshot(
+          workoutQuery,
+          (snap) => {
+            const workouts: CompletedWorkout[] = snap.docs
+              .map((docSnap) => {
+                const raw = docSnap.data();
+                const rawExercises = Array.isArray(raw.exercises) ? raw.exercises : [];
+                return {
+                  id: docSnap.id,
+                  splitId: (raw.splitId as SplitId) ?? 'push',
+                  splitName: String(raw.splitName ?? 'Workout'),
+                  dateISO: String(raw.dateISO ?? getTodayISO()),
+                  completedAt: String(raw.completedAt ?? new Date().toISOString()),
+                  includedAbs: Boolean(raw.includedAbs),
+                  warmupDone: Boolean(raw.warmupDone),
+                  cooldownDone: Boolean(raw.cooldownDone),
+                  totalSets: Number(raw.totalSets ?? 0),
+                  totalReps: Number(raw.totalReps ?? 0),
+                  totalHoldSeconds: Number(raw.totalHoldSeconds ?? 0),
+                  exercises: rawExercises.map((ex: Record<string, unknown>) => ({
+                    exerciseId: String(ex.exerciseId ?? ''),
+                    exerciseName: String(ex.exerciseName ?? ''),
+                    trackingType:
+                      ex.trackingType === 'seconds' ? ('seconds' as const) : ('reps' as const),
+                    primaryMuscles: Array.isArray(ex.primaryMuscles)
+                      ? ex.primaryMuscles.map((m) => normalizeMuscleGroup(String(m)))
+                      : [],
+                    setsCompleted: Number(ex.setsCompleted ?? 0),
+                    totalVolume: Number(ex.totalVolume ?? 0),
+                    bestSet: Number(ex.bestSet ?? 0),
+                    bandTension:
+                      typeof ex.bandTension === 'string' ? ex.bandTension : undefined,
+                  })),
+                };
+              })
+              .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+
+            if (workouts.length > 0) {
+              setData((prev) => ({
+                ...prev,
+                history: workouts,
+              }));
+            } else if (
+              !backfilledUsersRef.current.has(`wk-${uid}`) &&
+              dataRef.current.history.length > 0
+            ) {
+              backfilledUsersRef.current.add(`wk-${uid}`);
+              dataRef.current.history.slice(0, 20).forEach((localWk) => {
+                void saveWorkoutLogToCloud(localWk, nextUser);
+              });
+            }
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, workoutLogsPath);
+          }
+        );
+
+        // 4. Real-time listener for mobility / stretch completion dates
+        const stretchQuery = query(
+          collection(db, 'users', uid, 'stretchLogs'),
+          where('ownerId', '==', uid)
+        );
+        unsubStretchLogs = onSnapshot(
+          stretchQuery,
+          (snap) => {
+            const dates = snap.docs
+              .map((d) => String(d.data().dateISO ?? d.id))
+              .sort((a, b) => b.localeCompare(a));
+
+            if (dates.length > 0) {
+              setData((prev) => ({
+                ...prev,
+                stretchCompletedDates: dates,
+              }));
+            } else if (
+              !backfilledUsersRef.current.has(`st-${uid}`) &&
+              dataRef.current.stretchCompletedDates.length > 0
+            ) {
+              backfilledUsersRef.current.add(`st-${uid}`);
+              dataRef.current.stretchCompletedDates.slice(0, 30).forEach((dateISO) => {
+                void saveStretchLogToCloud(dateISO, nextUser);
+              });
+            }
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, stretchLogsPath);
+          }
+        );
+
+        // 5. Real-time listener for routine settings (customized splits & abs finisher)
+        unsubRoutine = onSnapshot(
+          doc(db, 'users', uid, 'settings', 'routine'),
+          (snap) => {
+            if (!snap.exists()) {
+              if (!backfilledUsersRef.current.has(`rt-${uid}`)) {
+                backfilledUsersRef.current.add(`rt-${uid}`);
+                void syncRoutineSettingsToCloud(
+                  dataRef.current.templates,
+                  dataRef.current.absFinisher,
+                  nextUser
+                );
+              }
+              return;
+            }
+            const d = snap.data();
+            const parseList = (arr: unknown, fallback: PlannedExercise[]): PlannedExercise[] => {
+              if (!Array.isArray(arr)) return fallback;
+              const parsed = arr
+                .map(fromFirestorePlanned)
+                .filter((x): x is PlannedExercise => x !== null);
+              return parsed;
+            };
+            setData((prev) => ({
+              ...prev,
+              templates: {
+                push: {
+                  ...prev.templates.push,
+                  exercises: parseList(d.pushExercises, prev.templates.push.exercises),
+                },
+                pull: {
+                  ...prev.templates.pull,
+                  exercises: parseList(d.pullExercises, prev.templates.pull.exercises),
+                },
+                legs: {
+                  ...prev.templates.legs,
+                  exercises: parseList(d.legsExercises, prev.templates.legs.exercises),
+                },
+                upper: {
+                  ...prev.templates.upper,
+                  exercises: parseList(d.upperExercises, prev.templates.upper.exercises),
+                },
+              },
+              absFinisher: parseList(d.absFinisher, prev.absFinisher),
+            }));
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.GET, routinePath);
           }
         );
       });
@@ -316,10 +649,14 @@ export function useFitnessStore() {
 
     return () => {
       unsubAuth();
-      unsubProfile?.();
-      unsubLogs?.();
+      cleanupListeners();
     };
-  }, [ensureCloudUserProfile]);
+  }, [
+    ensureCloudUserProfile,
+    saveStretchLogToCloud,
+    saveWorkoutLogToCloud,
+    syncRoutineSettingsToCloud,
+  ]);
 
   const signIn = useCallback(async () => {
     setAuthError(null);
@@ -342,24 +679,6 @@ export function useFitnessStore() {
       setAuthError('Could not sign out right now.');
     }
   }, []);
-
-  const syncProfileFieldsToCloud = useCallback(
-    async (fields: Record<string, unknown>) => {
-      const currentUser = auth.currentUser;
-      if (!currentUser) return;
-      const path = `users/${currentUser.uid}`;
-      try {
-        await ensureCloudUserProfile(currentUser);
-        await updateDoc(doc(db, 'users', currentUser.uid), {
-          ...fields,
-          updatedAt: serverTimestamp(),
-        });
-      } catch (error) {
-        handleFirestoreError(error, OperationType.UPDATE, path);
-      }
-    },
-    [ensureCloudUserProfile]
-  );
 
   const setTheme = useCallback(
     (theme: ThemeId) => {
@@ -490,29 +809,30 @@ export function useFitnessStore() {
         bandTension: updates.bandTension,
       };
 
-      setData((prev) => {
-        const nextTemplates = { ...prev.templates };
-        let nextAbs = prev.absFinisher;
+      const prev = dataRef.current;
+      const nextTemplates = { ...prev.templates };
+      let nextAbs = prev.absFinisher;
 
-        if (scope === 'template') {
-          if (isAbsItem) {
-            nextAbs = prev.absFinisher.map((item) =>
+      if (scope === 'template') {
+        if (isAbsItem) {
+          nextAbs = prev.absFinisher.map((item) =>
+            item.uid === uid ? { ...item, ...safeUpdates } : item
+          );
+        } else {
+          const tpl = prev.templates[splitId];
+          nextTemplates[splitId] = {
+            ...tpl,
+            exercises: tpl.exercises.map((item) =>
               item.uid === uid ? { ...item, ...safeUpdates } : item
-            );
-          } else {
-            const tpl = prev.templates[splitId];
-            nextTemplates[splitId] = {
-              ...tpl,
-              exercises: tpl.exercises.map((item) =>
-                item.uid === uid ? { ...item, ...safeUpdates } : item
-              ),
-            };
-          }
+            ),
+          };
         }
+      }
 
+      setData((cur) => {
         const current: ActiveSessionState =
-          prev.activeSession && prev.activeSession.splitId === splitId
-            ? prev.activeSession
+          cur.activeSession && cur.activeSession.splitId === splitId
+            ? cur.activeSession
             : {
                 splitId,
                 startedAt: new Date().toISOString(),
@@ -551,9 +871,9 @@ export function useFitnessStore() {
         }
 
         return {
-          ...prev,
-          templates: nextTemplates,
-          absFinisher: nextAbs,
+          ...cur,
+          templates: scope === 'template' ? nextTemplates : cur.templates,
+          absFinisher: scope === 'template' ? nextAbs : cur.absFinisher,
           activeSession: {
             ...current,
             overrides: nextOverrides,
@@ -561,8 +881,12 @@ export function useFitnessStore() {
           },
         };
       });
+
+      if (scope === 'template') {
+        void syncRoutineSettingsToCloud(nextTemplates, nextAbs);
+      }
     },
-    []
+    [syncRoutineSettingsToCloud]
   );
 
   const swapExercise = useCallback(
@@ -573,20 +897,35 @@ export function useFitnessStore() {
       newExerciseId: string,
       scope: 'session' | 'template'
     ) => {
-      setData((prev) => {
-        const nextEx = getExerciseById(newExerciseId);
-        const safeTarget = clamp(
-          nextEx.defaultTarget,
-          1,
-          nextEx.trackingType === 'seconds' ? 180 : 30
-        );
-        const safeRest = clamp(nextEx.defaultRestSeconds, 30, 180);
-        const nextTemplates = { ...prev.templates };
-        let nextAbs = prev.absFinisher;
+      const prev = dataRef.current;
+      const nextEx = getExerciseById(newExerciseId);
+      const safeTarget = clamp(
+        nextEx.defaultTarget,
+        1,
+        nextEx.trackingType === 'seconds' ? 180 : 30
+      );
+      const safeRest = clamp(nextEx.defaultRestSeconds, 30, 180);
+      const nextTemplates = { ...prev.templates };
+      let nextAbs = prev.absFinisher;
 
-        if (scope === 'template') {
-          if (isAbsItem) {
-            nextAbs = prev.absFinisher.map((item) =>
+      if (scope === 'template') {
+        if (isAbsItem) {
+          nextAbs = prev.absFinisher.map((item) =>
+            item.uid === uid
+              ? {
+                  ...item,
+                  exerciseId: newExerciseId,
+                  target: safeTarget,
+                  restSeconds: safeRest,
+                  bandTension: nextEx.supportsBand ? item.bandTension : undefined,
+                }
+              : item
+          );
+        } else {
+          const tpl = prev.templates[splitId];
+          nextTemplates[splitId] = {
+            ...tpl,
+            exercises: tpl.exercises.map((item) =>
               item.uid === uid
                 ? {
                     ...item,
@@ -596,29 +935,15 @@ export function useFitnessStore() {
                     bandTension: nextEx.supportsBand ? item.bandTension : undefined,
                   }
                 : item
-            );
-          } else {
-            const tpl = prev.templates[splitId];
-            nextTemplates[splitId] = {
-              ...tpl,
-              exercises: tpl.exercises.map((item) =>
-                item.uid === uid
-                  ? {
-                      ...item,
-                      exerciseId: newExerciseId,
-                      target: safeTarget,
-                      restSeconds: safeRest,
-                      bandTension: nextEx.supportsBand ? item.bandTension : undefined,
-                    }
-                  : item
-              ),
-            };
-          }
+            ),
+          };
         }
+      }
 
+      setData((cur) => {
         const current: ActiveSessionState =
-          prev.activeSession && prev.activeSession.splitId === splitId
-            ? prev.activeSession
+          cur.activeSession && cur.activeSession.splitId === splitId
+            ? cur.activeSession
             : {
                 splitId,
                 startedAt: new Date().toISOString(),
@@ -646,9 +971,9 @@ export function useFitnessStore() {
         delete nextSetsProgress[uid];
 
         return {
-          ...prev,
-          templates: nextTemplates,
-          absFinisher: nextAbs,
+          ...cur,
+          templates: scope === 'template' ? nextTemplates : cur.templates,
+          absFinisher: scope === 'template' ? nextAbs : cur.absFinisher,
           activeSession: {
             ...current,
             overrides: nextOverrides,
@@ -656,38 +981,44 @@ export function useFitnessStore() {
           },
         };
       });
+
+      if (scope === 'template') {
+        void syncRoutineSettingsToCloud(nextTemplates, nextAbs);
+      }
     },
-    []
+    [syncRoutineSettingsToCloud]
   );
 
   const removeExerciseFromSplit = useCallback(
     (splitId: SplitId, uid: string, isAbsItem: boolean) => {
-      setData((prev) => {
-        if (isAbsItem) {
-          return {
-            ...prev,
-            absFinisher: prev.absFinisher.filter((item) => item.uid !== uid),
-          };
-        }
+      const prev = dataRef.current;
+      const nextTemplates = { ...prev.templates };
+      let nextAbs = prev.absFinisher;
+
+      if (isAbsItem) {
+        nextAbs = prev.absFinisher.filter((item) => item.uid !== uid);
+      } else {
         const tpl = prev.templates[splitId];
-        return {
-          ...prev,
-          templates: {
-            ...prev.templates,
-            [splitId]: {
-              ...tpl,
-              exercises: tpl.exercises.filter((item) => item.uid !== uid),
-            },
-          },
+        nextTemplates[splitId] = {
+          ...tpl,
+          exercises: tpl.exercises.filter((item) => item.uid !== uid),
         };
-      });
+      }
+
+      setData((cur) => ({
+        ...cur,
+        templates: nextTemplates,
+        absFinisher: nextAbs,
+      }));
+
+      void syncRoutineSettingsToCloud(nextTemplates, nextAbs);
     },
-    []
+    [syncRoutineSettingsToCloud]
   );
 
-  const finishWorkout = useCallback((splitId: SplitId): CompletedWorkout | null => {
-    let createdLog: CompletedWorkout | null = null;
-    setData((prev) => {
+  const finishWorkout = useCallback(
+    (splitId: SplitId): CompletedWorkout | null => {
+      const prev = dataRef.current;
       const tpl = prev.templates[splitId];
       const session =
         prev.activeSession && prev.activeSession.splitId === splitId
@@ -732,7 +1063,7 @@ export function useFitnessStore() {
         }
       }
 
-      if (totalSets === 0) return prev;
+      if (totalSets === 0) return null;
 
       const completedWorkout: CompletedWorkout = {
         id: `wk-${Date.now()}`,
@@ -749,16 +1080,17 @@ export function useFitnessStore() {
         exercises: exerciseLogs,
       };
 
-      createdLog = completedWorkout;
-
-      return {
-        ...prev,
+      setData((cur) => ({
+        ...cur,
         activeSession: null,
-        history: [completedWorkout, ...prev.history],
-      };
-    });
-    return createdLog;
-  }, []);
+        history: [completedWorkout, ...cur.history],
+      }));
+
+      void saveWorkoutLogToCloud(completedWorkout);
+      return completedWorkout;
+    },
+    [saveWorkoutLogToCloud]
+  );
 
   const updateProfile = useCallback(
     (updates: Partial<BodyProfile>) => {
@@ -810,7 +1142,7 @@ export function useFitnessStore() {
           ...prev.profile,
           weightKg: safeWeight,
         },
-        weightHistory: [entry, ...prev.weightHistory].slice(0, 60),
+        weightHistory: [entry, ...prev.weightHistory].slice(0, 120),
       }));
 
       const currentUser = auth.currentUser;
@@ -859,48 +1191,44 @@ export function useFitnessStore() {
     }
   }, []);
 
-  const logStretchComplete = useCallback((isWarmup?: boolean, activeSplitId?: SplitId) => {
-    const today = getTodayISO();
-    setData((prev) => {
-      const hasDate = prev.stretchCompletedDates.includes(today);
-      let nextSession = prev.activeSession;
-      if (activeSplitId) {
-        const base: ActiveSessionState =
-          prev.activeSession && prev.activeSession.splitId === activeSplitId
-            ? prev.activeSession
-            : {
-                splitId: activeSplitId,
-                startedAt: new Date().toISOString(),
-                includeAbs: true,
-                warmupDone: false,
-                cooldownDone: false,
-                overrides: {},
-                setsProgress: {},
-              };
-        nextSession = {
-          ...base,
-          warmupDone: isWarmup ? true : base.warmupDone,
-          cooldownDone: !isWarmup ? true : base.cooldownDone,
+  const logStretchComplete = useCallback(
+    (isWarmup?: boolean, activeSplitId?: SplitId) => {
+      const today = getTodayISO();
+      setData((prev) => {
+        const hasDate = prev.stretchCompletedDates.includes(today);
+        let nextSession = prev.activeSession;
+        if (activeSplitId) {
+          const base: ActiveSessionState =
+            prev.activeSession && prev.activeSession.splitId === activeSplitId
+              ? prev.activeSession
+              : {
+                  splitId: activeSplitId,
+                  startedAt: new Date().toISOString(),
+                  includeAbs: true,
+                  warmupDone: false,
+                  cooldownDone: false,
+                  overrides: {},
+                  setsProgress: {},
+                };
+          nextSession = {
+            ...base,
+            warmupDone: isWarmup ? true : base.warmupDone,
+            cooldownDone: !isWarmup ? true : base.cooldownDone,
+          };
+        }
+        return {
+          ...prev,
+          stretchCompletedDates: hasDate
+            ? prev.stretchCompletedDates
+            : [today, ...prev.stretchCompletedDates],
+          activeSession: nextSession,
         };
-      }
-      return {
-        ...prev,
-        stretchCompletedDates: hasDate
-          ? prev.stretchCompletedDates
-          : [today, ...prev.stretchCompletedDates],
-        activeSession: nextSession,
-      };
-    });
-  }, []);
+      });
 
-  const resetTemplatesToDefault = useCallback(() => {
-    setData((prev) => ({
-      ...prev,
-      templates: structuredClone(DEFAULT_WORKOUT_TEMPLATES),
-      absFinisher: structuredClone(DEFAULT_ABS_FINISHER),
-      activeSession: null,
-    }));
-  }, []);
+      void saveStretchLogToCloud(today);
+    },
+    [saveStretchLogToCloud]
+  );
 
   return {
     data,
@@ -921,6 +1249,5 @@ export function useFitnessStore() {
     logWeight,
     deleteWeightEntry,
     logStretchComplete,
-    resetTemplatesToDefault,
   };
 }

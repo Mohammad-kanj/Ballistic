@@ -12,6 +12,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidDateISO(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -34,6 +38,13 @@ service cloud.firestore {
 
     function isVerifiedOwner(userId) {
       return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isBoundedMapList(val, minLen, maxLen) {
+      return val is list
+        && val.size() >= minLen
+        && val.size() <= maxLen
+        && (val.size() == 0 || val[0] is map);
     }
 
     // ==================== ENTITY VALIDATION BLUEPRINTS ====================
@@ -90,12 +101,95 @@ service cloud.firestore {
         ])
         && isValidId(data.ownerId)
         && data.ownerId == request.auth.uid
-        && data.dateISO is string
-        && data.dateISO.size() == 10
-        && data.dateISO.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidDateISO(data.dateISO)
         && data.weightKg is number && data.weightKg >= 25 && data.weightKg <= 300
         && data.bmi is number && data.bmi >= 8 && data.bmi <= 80
         && data.createdAt is timestamp;
+    }
+
+    function isValidWorkoutLog(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'splitId',
+          'splitName',
+          'dateISO',
+          'completedAt',
+          'includedAbs',
+          'warmupDone',
+          'cooldownDone',
+          'totalSets',
+          'totalReps',
+          'totalHoldSeconds',
+          'exercises',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'splitId',
+          'splitName',
+          'dateISO',
+          'completedAt',
+          'includedAbs',
+          'warmupDone',
+          'cooldownDone',
+          'totalSets',
+          'totalReps',
+          'totalHoldSeconds',
+          'exercises',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.splitId in ['push', 'pull', 'legs', 'upper']
+        && data.splitName is string && data.splitName.size() >= 1 && data.splitName.size() <= 64
+        && isValidDateISO(data.dateISO)
+        && data.completedAt is string && data.completedAt.size() >= 10 && data.completedAt.size() <= 40
+        && data.includedAbs is bool
+        && data.warmupDone is bool
+        && data.cooldownDone is bool
+        && data.totalSets is number && data.totalSets >= 1 && data.totalSets <= 200
+        && data.totalReps is number && data.totalReps >= 0 && data.totalReps <= 5000
+        && data.totalHoldSeconds is number && data.totalHoldSeconds >= 0 && data.totalHoldSeconds <= 10000
+        && isBoundedMapList(data.exercises, 1, 25)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStretchLog(data) {
+      return data.keys().hasAll(['ownerId', 'dateISO', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'dateISO', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidDateISO(data.dateISO)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRoutineSettings(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'pushExercises',
+          'pullExercises',
+          'legsExercises',
+          'upperExercises',
+          'absFinisher',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'pushExercises',
+          'pullExercises',
+          'legsExercises',
+          'upperExercises',
+          'absFinisher',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isBoundedMapList(data.pushExercises, 0, 20)
+        && isBoundedMapList(data.pullExercises, 0, 20)
+        && isBoundedMapList(data.legsExercises, 0, 20)
+        && isBoundedMapList(data.upperExercises, 0, 20)
+        && isBoundedMapList(data.absFinisher, 0, 12)
+        && data.updatedAt is timestamp;
     }
 
     // ==================== COLLECTION: USERS (OWNER-ONLY PII) ====================
@@ -115,18 +209,16 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && (
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'displayName',
-            'email',
-            'age',
-            'heightCm',
-            'weightKg',
-            'unitSystem',
-            'theme',
-            'updatedAt'
-          ])
-        );
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'age',
+          'heightCm',
+          'weightKg',
+          'unitSystem',
+          'theme',
+          'updatedAt'
+        ]);
 
       allow delete: if isValidId(userId) && isVerifiedOwner(userId);
 
@@ -148,6 +240,79 @@ service cloud.firestore {
           && isValidId(entryId)
           && isVerifiedOwner(userId)
           && existing().ownerId == request.auth.uid;
+      }
+
+      // ==================== SUBCOLLECTION: WORKOUT LOGS ====================
+      match /workoutLogs/{workoutId} {
+        allow get: if isValidId(userId) && isValidId(workoutId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(workoutId)
+          && isVerifiedOwner(userId)
+          && isValidWorkoutLog(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(workoutId)
+          && isVerifiedOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // ==================== SUBCOLLECTION: STRETCH LOGS ====================
+      match /stretchLogs/{dateId} {
+        allow get: if isValidId(userId) && isValidDateISO(dateId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidDateISO(dateId)
+          && isVerifiedOwner(userId)
+          && isValidStretchLog(incoming())
+          && incoming().dateISO == dateId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidDateISO(dateId)
+          && isVerifiedOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // ==================== SUBCOLLECTION: ROUTINE SETTINGS ====================
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && settingId == 'routine' && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && settingId == 'routine'
+          && isVerifiedOwner(userId)
+          && isValidRoutineSettings(incoming())
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && settingId == 'routine'
+          && isVerifiedOwner(userId)
+          && isValidRoutineSettings(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'pushExercises',
+            'pullExercises',
+            'legsExercises',
+            'upperExercises',
+            'absFinisher',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId)
+          && settingId == 'routine'
+          && isVerifiedOwner(userId);
       }
     }
   }

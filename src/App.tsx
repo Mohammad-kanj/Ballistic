@@ -41,7 +41,6 @@ export default function App() {
     logWeight,
     deleteWeightEntry,
     logStretchComplete,
-    resetTemplatesToDefault,
   } = useFitnessStore();
 
   const isOnline = useOnlineStatus();
@@ -149,7 +148,6 @@ export default function App() {
               onUpdateProfile={updateProfile}
               onLogWeight={logWeight}
               onDeleteWeightEntry={deleteWeightEntry}
-              onResetTemplates={resetTemplatesToDefault}
             />
           )}
         </main>

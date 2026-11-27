@@ -1,7 +1,7 @@
-import { ArrowLeftRight, ChevronDown, ChevronUp, ShieldAlert, X } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, ChevronUp, Lightbulb, X } from 'lucide-react';
 import { useState } from 'react';
 import { EXERCISES, getExerciseById } from '../data/exercises';
-import { Exercise } from '../types/fitness';
+import { Exercise, MuscleGroup } from '../types/fitness';
 import { formatTargetLabel } from '../utils/format';
 import { MuscleDiagram } from './MuscleDiagram';
 
@@ -22,18 +22,21 @@ export function SwapExerciseSheet({
 
   if (!open || !currentExercise) return null;
 
-  // Strictly match ONLY exercises targeting the same primary muscle group(s)
-  const sharesPrimaryMuscle = (candidate: Exercise) =>
+  // Strictly match ONLY exercises with the exact same primary muscle set
+  const primaryKey = (muscles: MuscleGroup[]) => [...muscles].sort().join('|');
+  const currentPrimaryKey = primaryKey(currentExercise.primaryMuscles);
+
+  const hasExactPrimaryMuscles = (candidate: Exercise) =>
     candidate.id !== currentExercise.id &&
-    candidate.primaryMuscles.some((m) => currentExercise.primaryMuscles.includes(m));
+    primaryKey(candidate.primaryMuscles) === currentPrimaryKey;
 
   const curatedSubs = currentExercise.substitutes
     .map((id) => getExerciseById(id))
-    .filter(sharesPrimaryMuscle);
+    .filter(hasExactPrimaryMuscles);
 
   const curatedIds = new Set([currentExercise.id, ...curatedSubs.map((s) => s.id)]);
   const additionalMatches = EXERCISES.filter(
-    (ex) => !curatedIds.has(ex.id) && sharesPrimaryMuscle(ex)
+    (ex) => !curatedIds.has(ex.id) && hasExactPrimaryMuscles(ex)
   );
 
   const allOptions = [...curatedSubs, ...additionalMatches];
@@ -52,7 +55,7 @@ export function SwapExerciseSheet({
           <div>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]">
               <ArrowLeftRight className="w-3.5 h-3.5" />
-              <span>Same-Muscle Substitutes Only</span>
+              <span>Exact Primary Muscle Match</span>
             </div>
             <h3 className="font-display text-xl font-bold text-[var(--text-primary)] mt-0.5">
               Swap {currentExercise.name}
@@ -103,8 +106,10 @@ export function SwapExerciseSheet({
                   </p>
 
                   <p className="text-xs text-[var(--text-muted)] mt-1.5 flex items-start gap-1.5">
-                    <ShieldAlert className="w-3.5 h-3.5 text-[var(--accent)] shrink-0 mt-0.5" />
-                    <span>{sub.safetyNote}</span>
+                    <Lightbulb className="w-3.5 h-3.5 text-[var(--accent)] shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-[var(--text-primary)]">Tip:</strong> {sub.safetyNote}
+                    </span>
                   </p>
 
                   <button

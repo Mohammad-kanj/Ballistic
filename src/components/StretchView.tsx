@@ -258,7 +258,7 @@ export function StretchView({
           <div className="rounded-xl border border-[var(--border)] bg-black/45 p-3 flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              <strong className="text-[var(--text-primary)]">Safety:</strong>{' '}
+              <strong className="text-[var(--text-primary)]">Tip:</strong>{' '}
               {currentStep.safetyTip}
             </p>
           </div>

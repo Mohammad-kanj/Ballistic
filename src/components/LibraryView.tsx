@@ -2,8 +2,8 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
+  Lightbulb,
   Search,
-  ShieldAlert,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EXERCISES, getExerciseById } from '../data/exercises';
@@ -13,7 +13,10 @@ import { MuscleDiagram } from './MuscleDiagram';
 
 const MUSCLE_FILTERS: ('All' | MuscleGroup)[] = [
   'All',
-  'Chest',
+  'Upper Chest',
+  'Mid Chest',
+  'Lower Chest',
+  'Outer Chest',
   'Back',
   'Shoulders',
   'Rear Delts',
@@ -208,9 +211,9 @@ export function LibraryView() {
                     </div>
 
                     <div className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-black/45 p-3 text-[var(--text-secondary)]">
-                      <ShieldAlert className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
+                      <Lightbulb className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
                       <span>
-                        <strong className="text-[var(--text-primary)]">Safety:</strong>{' '}
+                        <strong className="text-[var(--text-primary)]">Tip:</strong>{' '}
                         {ex.safetyNote}
                       </span>
                     </div>

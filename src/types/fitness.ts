@@ -1,7 +1,10 @@
 export type ThemeId = 'lime' | 'bluegreen' | 'silver' | 'bw';
 
 export type MuscleGroup =
-  | 'Chest'
+  | 'Upper Chest'
+  | 'Mid Chest'
+  | 'Lower Chest'
+  | 'Outer Chest'
   | 'Back'
   | 'Shoulders'
   | 'Rear Delts'

@@ -400,12 +400,13 @@ export function WorkoutView({
                             isDone
                           )
                         }
-                        className={`min-h-[38px] min-w-[88px] px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                        aria-label={isDone ? `Undo set ${setIdx + 1}` : `Complete set ${setIdx + 1}`}
+                        aria-pressed={isDone}
+                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
                           isDone ? 'btn-outline-solid' : 'btn-outline-accent'
                         }`}
                       >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>{isDone ? 'Done' : 'Complete'}</span>
+                        <Check className="w-4 h-4 stroke-[2.6]" />
                       </button>
                     </div>
                   </div>
@@ -447,7 +448,7 @@ export function WorkoutView({
                   </div>
 
                   <p className="rounded-xl border border-[var(--border)] bg-black/50 p-2.5 text-xs text-[var(--text-secondary)]">
-                    <strong className="text-[var(--accent)]">Safety:</strong> {ex.safetyNote}
+                    <strong className="text-[var(--accent)]">Tip:</strong> {ex.safetyNote}
                   </p>
                 </div>
               )}
