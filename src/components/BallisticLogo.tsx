@@ -6,14 +6,14 @@ interface BallisticLogoProps {
 }
 
 /**
- * Bold Ballistic emblem:
- * - Thick, solid geometric L-sit athlete silhouette in bright white forming the left spine + lower bar
- * - Bold sculptural upper & lower "B" bowls in rich theme accent gradient completing the letter "B"
+ * Clean geometric Ballistic monogram:
+ * - Left & base: minimal L-sit silhouette (head + torso + extended legs)
+ * - Right: sculpted double-bowl wing completing the letter "B" with uniform negative-space channels
+ * - Unified yellow-to-orange gradient flowing diagonally across the entire mark (zero overlap)
  */
-export function BallisticLogo({ size = 34, className = '' }: BallisticLogoProps) {
+export function BallisticLogo({ size = 32, className = '' }: BallisticLogoProps) {
   const uid = useId().replace(/:/g, '');
-  const bowlGrad = `bl-bowl-${uid}`;
-  const bgGrad = `bl-bg-${uid}`;
+  const gradId = `ballistic-yo-${uid}`;
 
   return (
     <svg
@@ -26,59 +26,34 @@ export function BallisticLogo({ size = 34, className = '' }: BallisticLogoProps)
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id={bgGrad} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#16191d" />
-          <stop offset="100%" stopColor="#050607" />
-        </linearGradient>
-        <linearGradient id={bowlGrad} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="var(--accent)" />
-          <stop offset="100%" stopColor="var(--accent-strong)" />
+        <linearGradient
+          id={gradId}
+          gradientUnits="userSpaceOnUse"
+          x1="10"
+          y1="7"
+          x2="55"
+          y2="57"
+        >
+          <stop offset="0%" stopColor="#FFE82E" />
+          <stop offset="48%" stopColor="#FFA310" />
+          <stop offset="100%" stopColor="#FF4800" />
         </linearGradient>
       </defs>
 
-      {/* Bold Obsidian Tile with Crisp Accent Frame */}
-      <rect
-        x="2"
-        y="2"
-        width="60"
-        height="60"
-        rx="16"
-        fill={`url(#${bgGrad})`}
-        stroke={`url(#${bowlGrad})`}
-        strokeWidth="3"
-      />
+      {/* L-Sit Athlete Head (aligned cleanly to spine x: 10.5..20.5, top y: 7) */}
+      <circle cx="15.5" cy="12" r="5" fill={`url(#${gradId})`} />
 
-      {/* Sculpted Thick Upper Bowl of the "B" */}
+      {/* L-Sit Athlete Torso + Straight Extended Legs */}
       <path
-        d="M27 11 H39.5 C48.2 11 53.5 15.8 53.5 22.8 C53.5 29.2 48.8 33.4 40.5 34 H28 V26.8 H38.8 C42.8 26.8 45 25.1 45 22.6 C45 19.9 42.8 18.2 38.8 18.2 H27 Z"
-        fill={`url(#${bowlGrad})`}
+        d="M10.5 24.2 C10.5 22.3 12 21.2 14 21.2 H17 C19 21.2 20.5 22.3 20.5 24.2 V45.6 C20.5 47.1 21.4 48 22.9 48 H37.2 C38 48 38.6 48.5 38.8 49.3 L39.9 55.2 C40.1 56.2 39.4 57 38.4 57 H18 C13.5 57 10.5 54 10.5 49.5 Z"
+        fill={`url(#${gradId})`}
       />
 
-      {/* Sculpted Thick Lower Counter-Arc Closing the "B" */}
+      {/* Sculpted Double-Bowl Shape Completing the Letter "B" */}
       <path
-        d="M39 33.4 C49.5 33.6 55.5 38.3 55.5 45.2 C55.5 50.8 50.8 54 43.2 54 H38.5 V46.8 H42.6 C45.6 46.8 47.4 45.4 47.4 43.4 C47.4 41.2 45.2 39.8 41.2 39.8 H35.5 Z"
-        fill={`url(#${bowlGrad})`}
-        opacity="0.92"
+        d="M25 9 C25 7.9 25.9 7 27 7 H38 C46.8 7 52.5 11.8 52.5 19.2 C52.5 25 49.4 29.1 44.5 31 C51.4 32.6 55.5 37.4 55.5 44 C55.5 51.6 51 57 45.5 57 C44.8 57 44.3 56.5 44.1 55.7 L43.3 50 C43.1 49 43.7 48.1 44.6 47.6 C46 46.7 46.5 44.8 46.5 42.3 C46.5 38 43.8 35.5 39.5 35.5 H27 C25.9 35.5 25 34.6 25 33.5 V29.5 C25 28.4 25.9 27.5 27 27.5 H38 C41.8 27.5 43.8 25 43.8 21.5 C43.8 18 41.8 15.5 38 15.5 H27 C25.9 15.5 25 14.6 25 13.5 Z"
+        fill={`url(#${gradId})`}
       />
-
-      {/* Bold Filled L-Sit Athlete Silhouette (Left Spine + Extended Horizontal Legs) */}
-      {/* Head */}
-      <circle cx="17.5" cy="14.5" r="5.4" fill="#FFFFFF" />
-
-      {/* Thick Solid Torso + Extended L-Sit Legs */}
-      <path
-        d="M12.5 23.5 C12.5 22.2 13.6 21.2 15 21.2 H20.8 C22.2 21.2 23.2 22.2 23.2 23.5 V44.2 C23.2 45.2 24 46 25 46 H43.5 C45.4 46 47 47.6 47 49.5 V50.5 C47 52.4 45.4 54 43.5 54 H21 C15.8 54 12.5 50.7 12.5 45.5 Z"
-        fill="#FFFFFF"
-      />
-
-      {/* Bold Supporting L-Sit Arm Pressing Down */}
-      <path
-        d="M21 27.5 L31.2 36.2 V51.5 C31.2 53 30 54 28.5 54 H26.2 C24.8 54 23.8 53 23.8 51.5 V39.4 L17.8 33.4 Z"
-        fill="#FFFFFF"
-      />
-
-      {/* Crisp Accent Anchor Bar under Supporting Hand */}
-      <rect x="23" y="54.2" width="10.5" height="3.2" rx="1.6" fill={`url(#${bowlGrad})`} />
     </svg>
   );
 }

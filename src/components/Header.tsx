@@ -14,7 +14,7 @@ export function Header({ onGoHome }: HeaderProps) {
           aria-label="Ballistic home"
           className="inline-flex items-center gap-2.5 px-2 py-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] active:scale-95 transition-transform"
         >
-          <BallisticLogo size={30} />
+          <BallisticLogo size={32} />
           <span className="font-display text-lg font-bold tracking-wider uppercase text-[var(--text-primary)]">
             Ballistic
           </span>
